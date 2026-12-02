@@ -33,7 +33,10 @@ const metadata = {
           <p>متابعة المستخدمين المسجلين النشطين داخل TNX6.</p>
         </div>
 
-        <button class="activity-refresh activity-refresh-head" id="presenceHeaderRefresh" type="button">تحديث</button>
+        <div class="activity-header-actions">
+          <a class="activity-refresh" href="https://api.tnx6.xyz/admin/inventory-activity/" data-astro-reload>سجل الأغراض</a>
+          <button class="activity-refresh activity-refresh-head" id="presenceHeaderRefresh" type="button">تحديث</button>
+        </div>
       </header>
 
       <section class="activity-stats" aria-label="إحصائيات الحضور">
@@ -178,6 +181,18 @@ const metadata = {
       display: grid;
       gap: 8px;
       min-width: 0;
+    }
+
+    .tnx-admin-activity .activity-header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tnx-admin-activity .activity-header-actions a {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      white-space: nowrap;
     }
 
     .tnx-admin-activity .activity-badges {
