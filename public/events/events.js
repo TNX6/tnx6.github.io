@@ -1,7 +1,6 @@
 const tnxEvents = (() => {
   const local = location.hostname === '127.0.0.1';
-  // Only the interactive preview loads this adapter. No real push permission is requested.
-  const bells = typeof tnxBellPreview === 'undefined' ? null : tnxBellPreview;
+  let bellDialog = null;
   const origin = ['tnx6.xyz','www.tnx6.xyz'].includes(location.hostname) ? 'https://api.tnx6.xyz' : '';
   let api = '/api/site-events';
   const ownerApi = '/api/me/site-events';
@@ -143,12 +142,10 @@ const tnxEvents = (() => {
   function saveButton(row, placement='list') {
     const target = `${escapeText(row.title)} يوم ${prettyDate(row.date)}${row.time ? ' '+hourLabel(row) : ''}`;
     const style = placement==='cover' ? 'btn primary cover-save' : placement==='home' ? 'btn primary' : 'icon-button program-save';
-    const saved = bells?.choice(row);
-    const caption = bells ? (saved ? 'تعديل التنبيه' : 'نبّهني') : 'أضف للتقويم';
-    const label = bells ? (saved ? 'تعديل تنبيه ' : 'نبّهني عن ')+target : 'أضف '+target+' للتقويم';
-    return `<button type="button" class="${style}${saved?' bell-on':''}" data-agenda="${bells?'remind':'save-date'}"
-      data-date="${row.date}" data-key="${escapeText(appointmentKey(row))}" aria-label="${label}" title="${caption}" aria-haspopup="dialog">
-      ${icon(bells?(saved?'bell-ringing':'bell'):'calendar-plus')}${placement==='list'?'':caption}</button>`;
+    const caption='تنبيهات البث';
+    return `<button type="button" class="${style}" data-agenda="remind" data-date="${row.date}"
+      data-key="${escapeText(appointmentKey(row))}" aria-label="${caption} على تويتش · ${target}" title="${caption}" aria-haspopup="dialog">
+      ${icon('bell')}${placement==='list'?'':caption}</button>`;
   }
 
   function rowDetails(row) {
@@ -308,45 +305,23 @@ const tnxEvents = (() => {
     agenda.setAttribute('aria-busy','false');
   }
 
-  function addToCalendar(row) {
-    if (!row || row.live || row.finished || (row.start && row.start<=viewTime())) {
-      inform('تغيّر الموعد. راجع الجدول وحدّد موعد ثاني.');
-      draw();
-      return;
-    }
-    const detail = row.entries.length ? row.entries.map(e=>e.details).filter(Boolean).join('\n') : row.stream?.title;
-    const slot = {
-      id:row.stream?.start || row.entries[0]?.id,
-      start:row.stream?.start || row.start, end:row.stream?.end,
-      label:row.title, date:row.date, details:detail, url:row.stream?twitchUrl:''
-    };
-    modal(`<div class="dialog-symbol">${icon('calendar-plus')}</div>
-      <h2 id="dialog-title">أضف الموعد للتقويم</h2>
-      <p><strong>${escapeText(row.title)}</strong><br>${prettyDate(row.date)}${row.time?' · '+hourLabel(row)+' بتوقيت السعودية':''}</p>
-      ${detail?`<p dir="auto" class="footnote calendar-detail">${escapeText(detail)}</p>`:''}
-      ${row.time?`<p class="footnote">تنبيه التقويم يعتمد على الموعد حتى لو تأخر أو تغيّر.</p>
-      <fieldset class="choices"><legend>تنبيه من تقويم جهازك</legend>
-        <label><input type="radio" name="alert" value="10">قبل الموعد بـ 10 دقايق</label>
-        <label><input type="radio" name="alert" value="30">قبل الموعد بنص ساعة</label>
-        <label><input type="radio" name="alert" value="0" checked>حفظ الموعد فقط</label>
-      </fieldset>`:'<p class="footnote">الوقت ما تحدّد. ينحفظ التاريخ في تقويمك بدون ساعة محددة.</p>'}
-      <button type="button" id="save-calendar" class="btn primary full">${icon('file-download')}تنزيل موعد التقويم</button>
-      <p class="footnote" id="remind-note" role="status">افتح الملف في تقويم جهازك واحفظ الموعد.</p>`);
-    $('#save-calendar').onclick=()=>{
-      const note = $('#remind-note');
-      const minutes = Number($('#detail input[name="alert"]:checked')?.value || 0);
-      const current = grouped().find(g=>g.date===row.date)?.rows.find(r=>r.time===row.time && r.title===row.title);
-      if (!current || current.live || current.finished || (slot.start && slot.start<=viewTime())) {note.textContent='تغيّر الموعد أو فات وقته. راجع الجدول.';return;}
-      if (minutes && slot.start - minutes*60000 <= Date.now()) {note.textContent='فات وقت التنبيه. اختر مدة أقصر أو احفظ الموعد فقط.';return;}
-      const url = URL.createObjectURL(eventFile(slot,minutes));
-      const a = document.createElement('a');
-      a.href=url;
-      a.download='TNX6-'+row.date+'.ics';
-      a.click();
-      setTimeout(()=>URL.revokeObjectURL(url),30000);
-      note.textContent='افتح ملف TNX6 اللي نزّلته وأكّد إضافة الموعد في التقويم.';
-    };
+  async function openBroadcastAlert(button) {
+    if(bellDialog?.open)return;
+    try {
+      const {setupBell}=await import('/hub/notify.js?v=1223c');
+      if(!button.isConnected||bellDialog?.open)return;
+      const trigger=document.createElement('button');
+      const dispose=setupBell(trigger);
+      bellDialog=document.querySelector('dialog.tnx-push');
+      bellDialog.querySelector('p').textContent='هذا التنبيه لكل بث يبدأ فعليًا على تويتش. ما يوصلك تنبيه لمجرد حلول موعد في الجدول.';
+      bellDialog.addEventListener('close',()=>{
+        dispose();bellDialog=null;
+        if(button.isConnected)button.focus({preventScroll:true});
+      },{once:true});
+      trigger.click();
+    }catch{inform('تعذّر فتح التنبيهات. جرّب الجرس من الرئيسية.')}
   }
+
   async function refresh() {
     if (!['schedule','home'].includes(page) || document.hidden) return;
     const sequence = ++publicRequest;
@@ -565,20 +540,7 @@ const tnxEvents = (() => {
       } catch { inform('تعذر إنهاء الجلسة. حاول مرة ثانية.'); }
       return;
     }
-    if (action==='save-date' || action==='remind') {
-      const {date,key} = button.dataset;
-      const current = () => grouped().find(g=>g.date===date)?.rows.find(r=>appointmentKey(r)===key);
-      const row = current();
-      if (!bells) return addToCalendar(row);
-      if (!row || row.live || row.finished || (row.start && row.start<=viewTime())) {
-        inform('تغيّر الموعد. راجع الجدول.');
-        return draw();
-      }
-      return bells.open(row,prettyDate(date),hourLabel(row),current,viewTime,()=>{
-        draw();
-        $$('button[data-agenda="remind"]').find(b=>b.dataset.date===date && b.dataset.key===key)?.focus({preventScroll:true});
-      });
-    }
+    if(action==='remind')return openBroadcastAlert(button);
     if (action==='name-stream' && role) {
       const row = findRow(button.dataset.date,button.dataset.index);
       if (row?.stream) editor(null,row);
@@ -631,9 +593,6 @@ const tnxEvents = (() => {
     if (ev.data==='refresh') sync();
   };
   document.addEventListener('visibilitychange',sync);
-  if (bells) window.addEventListener('storage',event=>{
-    if (event.key===bells.storageKey || event.key===null) draw();
-  });
   window.addEventListener('pageshow',e=>{if(e.persisted)sync();});
   setInterval(()=>{
     if (document.hidden) return;
