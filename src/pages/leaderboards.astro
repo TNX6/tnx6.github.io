@@ -5,7 +5,7 @@ import LeaderboardsScript from '~/components/LeaderboardsScript.astro'
 const metadata = {
   title: 'Leaderboards — TNX6',
   ignoreTitleTemplate: true,
-  description: 'ترتيب مجتمع TNX6 حسب النقاط، الذهب، ووقت المشاهدة.',
+  description: 'ترتيب مجتمع TNX6 حسب النقاط ووقت المشاهدة.',
 }
 
 const boards = [
@@ -14,12 +14,6 @@ const boards = [
     title: 'النقاط',
     subtitle: 'أكثر الأعضاء نقاطًا',
     icon: 'tabler:coins',
-  },
-  {
-    id: 'gold',
-    title: 'الذهب',
-    subtitle: 'ترتيب الذهب',
-    icon: 'tabler:coin',
   },
   {
     id: 'watchtime',
@@ -176,17 +170,6 @@ const boards = [
               </div>
             </div>
 
-            <div id="gold-panel" class="tnx-lb-panel" data-board-panel="gold">
-              <div id="gold-list" class="tnx-lb-list"></div>
-              <div class="tnx-lb-actions">
-                <button type="button" class="tnx-lb-action-btn" data-load-more="gold">
-                  عرض المزيد
-                </button>
-                <button type="button" class="tnx-lb-action-btn tnx-lb-action-btn--ghost hidden" data-show-less="gold">
-                  عرض أقل
-                </button>
-              </div>
-            </div>
 
             <div id="watchtime-panel" class="tnx-lb-panel" data-board-panel="watchtime">
               <div id="watchtime-list" class="tnx-lb-list"></div>

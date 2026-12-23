@@ -882,16 +882,6 @@
         emptyTitle: 'ما فيه بيانات نقاط',
         emptyText: 'تأكد أن ملف leaderboard_data.json يحتوي على points.',
       },
-      gold: {
-        title: 'الذهب',
-        heading: 'ترتيب الذهب',
-        subtitle: 'ترتيب الذهب',
-        description: 'أكثر الأعضاء امتلاكًا للذهب.',
-        icon: 'tabler:coin',
-        unit: 'ذهب',
-        emptyTitle: 'الذهب غير مفعل حاليًا',
-        emptyText: 'القسم جاهز، وبيظهر الترتيب إذا بدأت تسجل بيانات gold.',
-      },
       watchtime: {
         title: 'المشاهدة',
         heading: 'ترتيب المشاهدة',
@@ -913,19 +903,16 @@
 
     let allData = {
       points: [],
-      gold: [],
       watchtime: [],
     }
 
     let filteredData = {
       points: [],
-      gold: [],
       watchtime: [],
     }
 
     let visibleCount = {
       points: perPage,
-      gold: perPage,
       watchtime: perPage,
     }
 
@@ -1319,19 +1306,16 @@
 
         containers: {
           points: document.getElementById('points-list'),
-          gold: document.getElementById('gold-list'),
           watchtime: document.getElementById('watchtime-list'),
         },
 
         loadMoreButtons: {
           points: document.querySelector('[data-load-more="points"]') || document.getElementById('loadMorePoints'),
-          gold: document.querySelector('[data-load-more="gold"]') || document.getElementById('loadMoreGold'),
           watchtime: document.querySelector('[data-load-more="watchtime"]') || document.getElementById('loadMoreWatchtime'),
         },
 
         showLessButtons: {
           points: document.querySelector('[data-show-less="points"]') || document.getElementById('showLessPoints'),
-          gold: document.querySelector('[data-show-less="gold"]') || document.getElementById('showLessGold'),
           watchtime: document.querySelector('[data-show-less="watchtime"]') || document.getElementById('showLessWatchtime'),
         },
       }
@@ -2508,13 +2492,11 @@
 
         allData = {
           points: normalizeBoardData(data, 'points'),
-          gold: normalizeBoardData(data, 'gold'),
           watchtime: normalizeBoardData(data, 'watchtime'),
         }
 
         filteredData = {
           points: [...allData.points],
-          gold: [...allData.gold],
           watchtime: [...allData.watchtime],
         }
 

@@ -21,6 +21,15 @@ const { language, textDirection } = I18N
 <html lang={language} dir={textDirection} class="2xl:text-[20px]">
   <head>
     <CommonMeta />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/hub/tnx6-180.png" />
+    <link rel="stylesheet" href="/hub/notify.css" />
+    <meta name="theme-color" content="#0c0c13" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="TNX6" />
+    <style is:global>
+      @font-face {font-family: Rubik; src:url(/events/assets/Rubik.ttf) format('truetype'); font-weight:300 900; font-display:swap}
+    </style>
     <Favicons />
     <CustomStyles />
     <ApplyColorMode />

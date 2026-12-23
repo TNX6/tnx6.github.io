@@ -9,6 +9,11 @@ const metadata = {
 ---
 
 <Layout metadata={metadata}>
+  <script is:inline data-astro-rerun>
+    if (!new URLSearchParams(location.search).get('user')) {
+      location.replace('/profile-v2/' + location.search + location.hash)
+    }
+  </script>
   <main class="tnx-profile-page" dir="rtl">
     <section id="profileSkeleton" class="profile-skeleton" aria-label="جاري تحميل البروفايل">
       <div class="skeleton-shell">
@@ -6623,7 +6628,7 @@ const metadata = {
 
       const [users, mailboxes, profiles, itemPayload, leaderboardPayload] = await Promise.all([
         loadJson('/api/user_badges.json', []),
-        loadJson('/api/user_mailbox.json', []),
+        Promise.resolve([]),
         loadJson('/api/user_profile.json', []),
         loadJson('/api/items.json', { items: [] }),
         loadJson('/api/leaderboard_data.json', {}),
