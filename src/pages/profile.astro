@@ -9,11 +9,6 @@ const metadata = {
 ---
 
 <Layout metadata={metadata}>
-  <script is:inline data-astro-rerun>
-    if (!new URLSearchParams(location.search).get('user')) {
-      location.replace('/profile-v2/' + location.search + location.hash)
-    }
-  </script>
   <main class="tnx-profile-page" dir="rtl">
     <section id="profileSkeleton" class="profile-skeleton" aria-label="جاري تحميل البروفايل">
       <div class="skeleton-shell">
@@ -5961,6 +5956,9 @@ const metadata = {
 
       function chipsFor(user, level, badges, inventory) {
         const chips = []
+
+        const job = get(user, ['jobName'], '')
+        if (job) chips.push(job)
 
         if (level >= 20) chips.push('ثقيل بالمجلس')
         else if (level >= 10) chips.push('متفاعل')

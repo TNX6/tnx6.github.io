@@ -9,23 +9,18 @@ const currentUrl = new URL(Astro.url).pathname
 
 const nav = [
   { text: 'الرئيسية', path: '' },
-  { text: 'الجدول', path: 'events/' },
-  { text: 'البروفايل', path: 'profile-v2/' },
+  { text: 'الأوامر', path: 'commands' },
   { text: 'الترتيب', path: 'leaderboards' },
   { text: 'البادجات', path: 'badges' },
   { text: 'الأغراض', path: 'items' },
+  { text: 'الدنجن', path: 'dungeon' },
+  { text: 'الوظائف', path: 'jobs' },
   { text: 'معرض الرسمات', path: 'fan-art' },
   { text: 'الفائزين', path: 'winners' },
 ]
 ---
 
 <style>
-  @font-face {font-family:Tomorrow;src:url('/events/assets/Tomorrow-BlackItalic.ttf') format('truetype');font-weight:900;font-style:italic;font-display:swap}
-  .tnx-wordmark{font:italic 900 27px Tomorrow,Arial,sans-serif;color:#fff;letter-spacing:-1px;white-space:nowrap}
-  .tnx-wordmark b{color:#ffca69;font-weight:900}
-  @media(max-width:450px){.tnx-wordmark{font-size:22px}}
-  @media(max-width:380px){header>div:first-child{padding-inline:10px;gap:6px}header>div:first-child>div{gap:6px}#tnx-menu-btn{padding-inline:10px}.tnx-wordmark{font-size:20px}}
-
   @keyframes dropdownSlide {
     0% {
       opacity: 0;
@@ -409,7 +404,8 @@ const nav = [
       href={makeHref('')}
       class="flex items-center gap-3 text-[#d5b76c] font-extrabold text-2xl tracking-wide drop-shadow-[0_0_10px_rgba(198,164,79,0.6)]"
     >
-      <span class="tnx-wordmark" dir="ltr">TNX<b>6</b></span>
+      <Icon name="tabler:brand-twitch" class="w-7 h-7 text-[#c6a44f]" />
+      <span>TNX</span>
     </a>
 
     <div class="flex items-center gap-3">
@@ -417,8 +413,7 @@ const nav = [
         <a
           id="tnx-login-btn"
           class="tnx-login-btn"
-          href="/login/"
-          data-astro-reload
+          href="https://api.tnx6.xyz/auth/twitch/login"
         >
           تسجيل الدخول
         </a>
@@ -443,11 +438,9 @@ const nav = [
             </div>
           </div>
 
-          <a id="tnx-profile-link" class="tnx-user-menu-item" href="/profile-v2/" data-astro-reload>
-            بروفايلي
+          <a id="tnx-profile-link" class="tnx-user-menu-item" href="/profile">
+            الصفحة الرئيسية
           </a>
-          <a class="tnx-user-menu-item" href="/profile-v2/#mail" data-astro-reload>بريدي</a>
-          <a class="tnx-user-menu-item" href="/profile-v2/#settings" data-astro-reload>إعدادات الحساب</a>
 
           <a id="tnx-market-alert-link" class="tnx-user-menu-item tnx-user-menu-item-notice" href="/market?tab=offers">
             <span>العروض</span>
@@ -477,12 +470,11 @@ const nav = [
 
   <div id="dropdownMenu" class="hidden px-6 pb-4 space-y-3">
     {nav.map(({ text, path }) => {
-      const href = path ? makeHref(path) + '/' : '/'
+      const href = makeHref(path)
       const isActive = currentUrl === href
       return (
         <a
           href={href}
-          data-astro-reload
           class:list={[
             'menu-link block w-full text-center px-4 py-3 rounded-lg bg-black/40 border border-[#c6a44f]/30 text-[#ffda6a] hover:bg-[#c6a44f]/10 transition',
             { 'bg-[#c6a44f]/20': isActive },
@@ -495,7 +487,7 @@ const nav = [
   </div>
 </header>
 
-<script is:inline data-astro-rerun>
+<script is:inline data-reinit data-astro-rerun>
   ;(() => {
     const cleanupKey = '__tnxHeaderCleanup'
     if (window[cleanupKey]) window[cleanupKey]()
@@ -715,7 +707,7 @@ const nav = [
       if (menuAvatar) menuAvatar.src = image
       if (menuName) menuName.textContent = name
       if (menuHandle) menuHandle.textContent = login ? '@' + login : '@---'
-      if (profileLink) profileLink.href = '/profile-v2/'
+      if (profileLink) profileLink.href = '/profile'
       startMarketAlerts()
     }
 
