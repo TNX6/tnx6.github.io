@@ -24,7 +24,7 @@ class LiveChat extends HTMLElement {
       <div class="box">
        <div class="turn" role="status" aria-live="polite"><img width="50" height="50" src="/hub/potato.webp" alt="">
          <div><b>البطاطا الحارة</b><small>نشيّك على جولتك…</small></div></div>
-       <p>إذا صارت البطاطا معك، اكتب <strong dir="ltr">Pass</strong> في شات تويتش بنفس حسابك. رسالتك تظهر في الشات العام.</p>
+       <p>وقت التسجيل اكتب <strong dir="rtl">!بطاطا</strong> في شات تويتش بنفس حسابك. إذا صارت البطاطا معك، أرسل <strong dir="ltr">Pass</strong> أو <strong dir="ltr">!pass</strong> لحالها. رسالتك تظهر في الشات العام.</p>
        <div class="frame"></div>
        <a href="https://www.twitch.tv/tnx_6/chat" rel="noopener noreferrer" target="_blank">افتح الشات في تويتش ↖</a>
       </div>

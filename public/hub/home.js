@@ -4,7 +4,7 @@ import { createArtViewer } from './viewer.js';
 import { dialogMarkup } from './art-dialog.js';
 import { artworks } from './art.js';
 import { icon } from './icons.js';
-import { setupBell } from './notify.js';
+import { setupBell } from './notify.js?v=1223b';
 
 const dates = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',weekday:'long',day:'numeric',month:'long'});
 const weekday = new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{timeZone:'Asia/Riyadh',weekday:'long'});

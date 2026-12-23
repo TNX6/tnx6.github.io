@@ -12,6 +12,7 @@ const metadata = {
   <style is:global>
     .tnx-controls { grid-column:1/-1; margin-bottom:14px; border-radius:16px; border:1px solid #ffffff17; background:#181820; color:#f7f6ff; padding:0 16px }
     .tnx-controls[hidden] {display:none!important}
+    .tnx-controls[open] ~ .profile-v2-shell #profileBannerEditButton {display:none!important}
     .tnx-controls summary {font-weight:700;font-size:15px;cursor:pointer;min-height:48px;line-height:48px}
     .tnx-controls summary::marker {color:#ffca69}
     .tnx-controls div {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding:6px 0 15px}
@@ -93,8 +94,8 @@ const metadata = {
               <button type="button" id="tnxExit">تسجيل الخروج</button>
             </div>
           </details>
-          <script is:inline type="module" src="/hub/chat.js"></script>
-          <script is:inline type="module" src="/hub/notify.js"></script>
+          <script is:inline type="module" src="/hub/chat.js?v=1223b"></script>
+          <script is:inline type="module" src="/hub/notify.js?v=1223b"></script>
           <div id="tnxEventManagerLink" hidden style="grid-column: 1 / -1; margin: 0 0 16px">
             <a data-astro-reload href="/events/#manage-events" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid #ffca6950;border-radius:12px;background:#ffca6912;color:#ffcf74;font-weight:600">إدارة الجدول</a>
           </div>
@@ -11802,9 +11803,6 @@ const metadata = {
       function chipsFor(user, level, badges, inventory) {
         const chips = []
 
-        const job = get(user, ['jobName'], '')
-        if (job) chips.push(job)
-
         if (level >= 20) chips.push('ثقيل بالمجلس')
         else if (level >= 10) chips.push('متفاعل')
         else if (level >= 5) chips.push('عضو معروف')
@@ -21442,23 +21440,34 @@ function mbV2Card(message) {
       }
 
       await openFromQuery()
-      if (!directProfileUser && !document.getElementById('profileView')?.classList.contains('hidden') && await isProfileOwnerV36()) {
+      async function openAccountSection() {
+        const section=location.hash
+        if (directProfileUser || !['#settings','#capacity','#chat','#mail',''].includes(section) ||
+            $('profileView')?.classList.contains('hidden') || !await isProfileOwnerV36() || section!==location.hash) return
         const panel=$('tnxControls')
-        if (panel && ['#settings','#capacity'].includes(location.hash)) {
+        if(section!=='#mail' && $('mailModal')?.classList.contains('show'))closeMail()
+        if(section!=='#capacity' && document.querySelector('.mb-upgrade-v4-dialog'))mbUpgradeV4Remove()
+        const chat=$('tnxChat')
+        const details=chat?.shadowRoot?.querySelector('details')
+        if(section!=='#chat' && details?.open)details.open=false
+        if(panel)panel.open=['#settings','#capacity'].includes(section)
+        if (panel?.open) {
           panel.hidden=false
-          panel.open=true
-          if (location.hash==='#capacity') await mbUpgradeV4Open()
+          panel.scrollIntoView({block:'center'})
+          if (section==='#capacity') await mbUpgradeV4Open()
         }
-        if (location.hash==='#mail') $('openMailButton')?.click()
-        if (location.hash==='#chat' && $('tnxChat')) {
-          const chat=$('tnxChat')
+        if (section==='#mail' && !$('mailModal')?.classList.contains('show')) $('openMailButton')?.click()
+        if (section==='#chat' && chat) {
           chat.hidden=false
           await customElements.whenDefined('tnx-live-chat')
+          if (!chat.isConnected || section!==location.hash) return
           const panel=chat.shadowRoot?.querySelector('details')
           if (panel) panel.open=true
           chat.scrollIntoView({block:'center'})
         }
       }
+      addListener(window,'hashchange',openAccountSection)
+      if (location.hash) await openAccountSection()
     })()
   </script>
 

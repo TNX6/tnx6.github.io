@@ -5962,9 +5962,6 @@ const metadata = {
       function chipsFor(user, level, badges, inventory) {
         const chips = []
 
-        const job = get(user, ['jobName'], '')
-        if (job) chips.push(job)
-
         if (level >= 20) chips.push('ثقيل بالمجلس')
         else if (level >= 10) chips.push('متفاعل')
         else if (level >= 5) chips.push('عضو معروف')
