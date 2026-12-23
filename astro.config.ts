@@ -11,6 +11,7 @@ import compress from 'astro-compress';
 import type { AstroIntegration } from 'astro';
 
 import astrowind from './vendor/integration';
+import { serveStandalone } from './scripts/standalone.mjs';
 import { readingTimeRemarkPlugin, responsiveTablesRehypePlugin, lazyImagesRehypePlugin } from './src/utils/frontmatter';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,14 @@ export default defineConfig({
   },
 
   integrations: [
+    {
+      name: 'tnx6-standalone',
+      hooks: {
+        'astro:server:setup': ({ server }) => {
+          server.middlewares.use(serveStandalone);
+        },
+      },
+    },
     tailwind({
       applyBaseStyles: false,
     }),

@@ -1,0 +1,69 @@
+/* Only the export dialog uses these controls. The public member sheet is independent. */
+#popup.score-dialog {
+  --inset:20px;
+  width:min(570px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 30px);
+  border:1px solid #ffffff1c;
+  border-radius:22px;
+  background:#15161e;
+  overflow:auto;
+  scrollbar-width:thin;
+  box-shadow:0 22px 90px #0009;
+}
+.score-dialog .dialog-body { padding:0 var(--inset) var(--inset) }
+.score-head { display:flex; align-items:center; min-height:68px; gap:8px; padding-left:44px }
+.score-head h2 { font-size:1.2rem; font-weight:640 }
+.score-head h2:focus { outline:none }
+.score-head .icon-button { margin-inline-start:-10px }
+.score-dialog .close { width:36px; height:36px; left:var(--inset); top:16px; color:#d4d5df; background:#ffffff08 }
+.score-dialog .close:hover { background:#ffffff14; color:white }
+.score-dialog .close .icon { width:19px; height:19px }
+.score-preview {
+  position:relative; overflow:hidden; border-radius:14px; background:#0c0d12; isolation:isolate;
+}
+.score-preview::after { content:''; position:absolute; inset:0; border-radius:inherit; border:1px solid #ffffff17; pointer-events:none }
+.score-preview canvas { display:block; width:100%; height:auto; aspect-ratio:16/9 }
+.score-preview[aria-busy=true] canvas { visibility:hidden }
+.score-settings,.score-options,.score-portrait,.score-actions { display:flex; align-items:center }
+.score-settings { justify-content:space-between; gap:16px; margin:17px 0; flex-wrap:wrap }
+.score-preview + .score-actions { margin-top:16px }
+.score-options { flex:1 1 auto; padding:4px; gap:3px; background:#0d0e15; border-radius:12px; border:1px solid #ffffff0c }
+.score-options button {
+  flex:1 0 auto; min-height:34px; padding:5px 12px; font-size:.87rem; font-weight:500; text-align:center;
+  border-radius:8px; color:#b8b9c9; white-space:nowrap;
+}
+.score-options button:hover { color:white }
+.score-options button[aria-pressed=true] { color:var(--gold); background:#2a2b36; box-shadow:0 2px 5px #0002 }
+.score-portrait { gap:10px; cursor:pointer; min-height:44px; font-size:.89rem; color:#e5e5ed; white-space:nowrap; font-weight:470 }
+.score-portrait input {
+  cursor:pointer; appearance:none; width:39px; height:23px; border-radius:16px; background:#454654;
+  margin:0; padding:3px; transition:background .15s; flex:none;
+}
+.score-portrait input::before {
+  content:''; display:block; height:17px; width:17px; background:white; border-radius:50%; transition:transform .15s;
+}
+.score-portrait input:checked { background:var(--gold) }
+.score-portrait input:checked::before { transform:translateX(-16px); background:#20170d }
+.score-portrait:has(input:disabled) { opacity:.6; cursor:default }
+.score-actions { gap:10px }
+.score-actions .btn { flex:1; font-size:.94rem; gap:9px; padding:11px 8px; min-height:46px }
+.score-actions .primary { flex:1.38 }
+.score-actions .secondary { border-color:#ffffff24; background:#ffffff08 }
+.score-actions .secondary:hover { background:#ffffff14 }
+.score-actions .btn[disabled] { cursor:wait; opacity:.55; transform:none }
+.score-message:not(:empty) { text-align:center; margin-top:12px; font-size:.86rem; color:#d5d6de }
+@media(max-width:510px){
+  #popup.score-dialog { --inset:14px; border-radius:18px }
+  .score-head { min-height:59px; gap:3px }
+  .score-head h2 { font-size:1.07rem }
+  .score-dialog .close { top:12px }
+  .score-preview { border-radius:10px }
+  .score-settings { gap:5px; margin:13px 0 10px }
+  .score-options { width:100%; flex-basis:100% }
+  .score-options button { padding-inline:6px; font-size:.84rem; min-height:36px }
+  .score-portrait { justify-content:space-between; width:100%; flex-direction:row-reverse; padding-inline:3px }
+  .score-actions { gap:8px }
+  .score-actions .btn { gap:6px; font-size:.88rem; min-height:45px }
+}
+@media(prefers-reduced-motion:reduce){.score-portrait input,.score-portrait input::before{transition:none}}

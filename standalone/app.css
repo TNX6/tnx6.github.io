@@ -1,0 +1,233 @@
+/* Standalone TNX6. These rules are never applied to the normal browser layout. */
+.tnx-app {
+  --gutter:clamp(14px,4.35vw,22px); --wrap:660px; --header:62px;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+  --app-rail:calc(66px + var(--safe-bottom)); background:#0c0c13;
+  scroll-padding-top:calc(var(--safe-top) + var(--header) + 8px); scroll-padding-bottom:calc(var(--app-rail) + 14px);
+  scrollbar-width:none; -webkit-text-size-adjust:100%;
+}
+.tnx-app.phone-simulation { --safe-top:0px; --safe-bottom:25px }
+.tnx-app.phone-simulation #art-viewer { padding-bottom:var(--safe-bottom) }
+.tnx-app.phone-simulation dialog:not(#art-viewer) { max-height:calc(100dvh - 52px) }
+.tnx-app::-webkit-scrollbar { width:0 }
+.tnx-app body { overflow-x:clip; padding-bottom:var(--app-rail) }
+.tnx-app body:has(dialog[open]) { overflow:hidden }
+.tnx-app :is(#navigation,#menu,#account,body>footer) { display:none }
+.tnx-app .top { position:sticky; padding-top:var(--safe-top); top:0; background:#0c0c13f0; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border:0; z-index:9 }
+.tnx-app .top-inner { gap:12px; height:var(--header) }
+.tnx-app .top .wordmark { font-size:1.76rem; letter-spacing:-.035em; padding:0 }
+.tnx-app .top .member-side { gap:7px; direction:rtl }
+.tnx-app .member-side .icon-button { color:#efeff5; width:42px; height:42px; border-radius:50%; background:#1a1a25; position:relative }
+.tnx-app .member-side .icon { width:21px; height:21px }
+.tnx-app .top .inbox-link.unread:after { top:6px; right:5px; border-color:#1a1a25 }
+.tnx-app .app-nav {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:start;
+  height:var(--app-rail); max-width:700px; margin-inline:auto; z-index:12;
+  position:fixed; bottom:0; inset-inline:0; padding:0 max(5px,env(safe-area-inset-right)) var(--safe-bottom) max(5px,env(safe-area-inset-left));
+  border-top:1px solid #ffffff18; background:#14141eef; box-shadow:0 -8px 32px #0707102e;
+  -webkit-backdrop-filter:blur(25px) saturate(1.3); backdrop-filter:blur(25px) saturate(1.3);
+}
+.app-nav a { position:relative; min-height:64px; padding:5px 0 4px; display:flex; flex-direction:column; gap:1px; justify-content:center; align-items:center; color:#abadbf; font-size:.735rem; line-height:1.4; font-weight:500; white-space:nowrap }
+.app-nav a span { display:grid; place-items:center; width:46px; height:30px; border-radius:22px }
+.app-nav .icon { width:23px; height:23px }
+.app-nav a[aria-current] { color:var(--gold); font-weight:620 }
+.app-nav a[aria-current] span { background:#ffca691a }
+.app-nav a[aria-current] svg { fill:#ffca6918 }
+.app-nav [data-section="home"][aria-current] svg { fill:currentColor; stroke-width:1.2 }
+.app-nav a:active span { transform:scale(.9) }
+.tnx-app #toast { bottom:calc(var(--app-rail) + 14px); max-width:94vw; font-size:.88rem; white-space:normal; width:max-content; text-align:center }
+.tnx-app .page { min-height:0; padding-block:10px 23px }
+.tnx-app .page h1 { font-size:1.72rem; font-weight:670 }
+.tnx-app .page-heading,.tnx-app .program-title { margin:0 0 17px }
+.tnx-app .page-heading .back[href="#home"] { display:none }
+.tnx-app .page-heading .back { padding-bottom:8px; font-size:.87rem }
+.tnx-app .page-heading p { font-size:.9rem; margin-top:6px }
+.tnx-app .program-title>span { font-size:.78rem; gap:5px }
+.tnx-app .program-title>span .icon { width:15px }
+.tnx-app #content { width:100%; flex:1 }
+
+/* One live/next panel, with the actual featured work and its original viewer. */
+.tnx-app .hero { overflow:visible; background:none; padding-top:5px }
+.tnx-app .hero-inner {
+  background:#16151f; border-radius:23px; position:relative; overflow:hidden;
+  display:block; min-height:0; padding:0; isolation:isolate;
+}
+.tnx-app .hero-inner:after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #ffffff1c; pointer-events:none; z-index:3 }
+.tnx-app .hero .showcase { width:100%; position:absolute; inset:0; height:100%; border-radius:inherit }
+.tnx-app .hero .art-pile { width:100%; height:100%; position:absolute; inset:0; border-radius:inherit }
+.tnx-app .hero .peek,.tnx-app .hero .art-aura { display:none }
+.tnx-app .hero .featured-art { inset:0; height:100%; width:100%; aspect-ratio:auto; border-radius:inherit; background:#222130; transform:none; box-shadow:none }
+.tnx-app .hero .featured-art img { object-fit:cover; object-position:center 26%; height:100% }
+.tnx-app .hero .featured-art:after {
+  border:0; background:linear-gradient(180deg,#05050c64 0%,#09091200 23%,#0d0d1877 46%,#10101bee 71%,#14141f 96%),
+    linear-gradient(260deg,#07071330,transparent 70%);
+}
+.tnx-app .hero .showcase-bar { position:absolute; inset:12px 12px auto; margin:0; gap:6px; width:auto; justify-content:space-between; z-index:2; pointer-events:none }
+.tnx-app .hero .artist-credit,.tnx-app .hero .rotate-toggle {
+  pointer-events:auto; background:#0e0e19a3; border:1px solid #ffffff1c; color:#f4f4fb; border-radius:30px;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+.tnx-app .hero .artist-credit { font-size:.75rem; min-height:32px; padding:3px 10px; gap:5px; max-width:72%; overflow:hidden }
+.tnx-app .hero .artist-credit span { text-overflow:ellipsis; overflow:hidden }
+.tnx-app .hero .artist-credit .icon { width:15px; height:15px }
+.tnx-app .hero .artist-credit strong { color:white }
+.tnx-app .hero .showcase-line,.tnx-app .hero .showcase-buttons [data-shift] { display:none }
+.tnx-app .hero .rotate-toggle { width:35px; height:35px; border:0 }
+.tnx-app .hero .rotation-ring { width:35px; height:35px; inset:0; stroke-width:1.7 }
+.tnx-app .hero .rotate-toggle .icon { width:15px; height:15px }
+.tnx-app .hero .stream-copy { position:relative; width:auto; max-width:none; text-align:right; pointer-events:none; z-index:1; padding:clamp(156px,25.7dvh,236px) 18px 18px }
+.tnx-app .stream-copy :is(button,a) { pointer-events:auto }
+.tnx-app .hero .eyebrow,.tnx-app .hero #stream-title,.tnx-app .hero .when,.tnx-app .hero .appointment-timing { justify-content:flex-start }
+.tnx-app .hero .eyebrow { gap:7px; font-weight:570; font-size:.9rem; width:fit-content; text-shadow:0 1px 6px #000; color:#ffda8e }
+.tnx-app .hero .eyebrow .icon { width:19px; height:19px }
+.tnx-app .hero .eyebrow.on-air { color:white; background:#c92743; text-shadow:none; font-size:.82rem; padding:4px 10px 4px 13px; border-radius:9px }
+.tnx-app .hero .on-air .pulse { box-shadow:none; background:white; width:7px; height:7px; margin-inline:2px }
+.tnx-app .hero #stream-title { font-size:clamp(1.94rem,9.55vw,2.62rem); line-height:1.22; margin:3px 0 7px; font-weight:750; text-shadow:0 2px 15px #0004 }
+.tnx-app .hero #stream-title.named-appointment { font-size:clamp(1.63rem,7.45vw,2.02rem) }
+.tnx-app .hero #stream-title.long-title { font-size:1.4rem }
+.tnx-app .hero .when,.tnx-app .hero .topic,.tnx-app .hero .appointment-timing { color:#dcdce9; font-size:.84rem; line-height:1.65; gap:10px }
+.tnx-app .hero .when { flex-wrap:wrap; row-gap:2px }
+.tnx-app .hero .when span { gap:5px }
+.tnx-app .hero .when .icon { width:16px; height:16px; color:#c3c3d1 }
+.tnx-app .hero .topic { text-align:right; margin:3px 0; font-size:.93rem }
+.tnx-app .hero .appointment-timing { font-weight:500; flex-wrap:wrap; row-gap:0 }
+.tnx-app .hero .appointment-timing small { font-size:.76rem }
+.tnx-app .hero .appointment-hour { font-size:1.19em }
+.tnx-app .hero .hero-actions { margin-top:16px; gap:10px }
+.tnx-app .hero .hero-actions .btn { min-height:46px; flex:1; padding:8px 5px; border-radius:13px; gap:7px; font-size:.944rem }
+.tnx-app .hero .hero-actions .primary { flex:1.06 }
+.tnx-app .hero .hero-actions .secondary { background:#ffffff0d; border-color:#ffffff23 }
+.tnx-app .hero .hero-actions .icon { width:20px; height:20px }
+.tnx-app .hero .source-message { font-size:.79rem }
+.tnx-app .home-content { padding-bottom:13px }
+.tnx-app .schedule-area { margin:24px 0 12px }
+.tnx-app .section-title { font-size:1.19rem; font-weight:650 }
+.tnx-app .section-title:before { display:none }
+.tnx-app .section-row a { font-size:.825rem; gap:3px }
+.tnx-app .section-row .icon { width:15px; height:15px }
+.tnx-app .day-strip { display:grid; gap:9px; grid-template-columns:1fr; margin-top:13px }
+.tnx-app .day-preview {
+  display:grid; grid-template-columns:minmax(71px,22%) minmax(0,1fr) auto; align-items:center;
+  gap:12px; min-height:77px; border-radius:16px; padding:12px 14px; border:1px solid #ffffff0e; background:#171720; transform:none;
+}
+.tnx-app .day-preview:hover { background:#1e1e2a }
+.tnx-app .day-preview-date { border-left:1px solid #ffffff1a; padding-left:9px; align-items:flex-start; flex-direction:column; gap:3px; line-height:1.35 }
+.tnx-app .day-preview-date strong { font-size:.926rem; font-weight:590 }
+.tnx-app .day-preview-date span { font-size:.758rem; color:#acacbf }
+.tnx-app .day-preview-date .icon { display:none }
+.tnx-app .day-preview-title { display:flex; align-items:start; font-size:.94rem; line-height:1.44; font-weight:540; flex-direction:column; margin:0; gap:4px }
+.tnx-app .day-preview-title bdi { font-weight:560; overflow-wrap:anywhere }
+.tnx-app .day-preview-time { gap:2px; margin:0; flex-direction:column; align-items:flex-end }
+.tnx-app .day-preview-time .row-clock { font-weight:590; white-space:nowrap; font-size:.97rem }
+.tnx-app .day-preview-time .pending-time { font-size:.725rem }
+.tnx-app .discover { padding:13px 0 }
+.tnx-app .portals { margin-top:13px }
+.tnx-app .profile-cover { padding:81px 17px 20px; min-height:0 }
+.tnx-app .profile .signal { height:72%; top:-10% }
+.tnx-app .profile .stats { margin-top:13px; background:#171720; border-color:#ffffff0e; border-radius:16px }
+.tnx-app .profile .tabs a { gap:6px }
+.tnx-app .profile-body { padding-top:17px }
+.tnx-app .gallery-tools { margin-bottom:15px }
+.tnx-app .art-list { gap:12px }
+.tnx-app .art-tile img { aspect-ratio:1/1.05 }
+.tnx-app .art-tile small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100% }
+.tnx-app .filters { scrollbar-width:none }
+.tnx-app .app-more h2,.tnx-app .app-alerts h2 { margin:21px 0 5px; font-size:1.08rem; font-weight:570 }
+.app-group { margin-top:13px; border:1px solid #ffffff0e; border-radius:18px; padding-inline:16px; background:#171720 }
+.app-group>a,.app-group>button { display:flex; gap:13px; align-items:center; font-size:1.015rem; font-weight:490; min-height:58px; width:100%; padding-block:12px }
+.app-group>*>.icon:first-child,.app-group>*>span:first-child .icon { width:22px; height:22px; color:var(--gold) }
+.app-group>*>:last-child { margin-inline-start:auto }
+.app-group>*>.icon:last-child,.app-group>*>span:last-child .icon { color:#a2a2b4; width:17px; height:17px }
+.app-group>*+* { border-top:1px solid #ffffff13 }
+.app-row small { display:block; line-height:1.6; margin-top:3px; font-weight:400; font-size:.85rem }
+.app-switch { flex:none; background:#4a4a59; padding:3px; width:47px; height:28px; border-radius:18px; transition:background .15s }
+.app-switch:after { content:""; width:22px; height:22px; display:block; border-radius:50%; background:white; box-shadow:0 2px 5px #0003; transition:transform .18s }
+[aria-checked="true"] .app-switch { background:var(--gold) }
+[aria-checked="true"] .app-switch:after { transform:translateX(-19px); background:#171720 }
+.app-help { color:#bdbdce; font-size:.91rem; margin-top:12px }
+.app-alerts .bell-note { font-size:.85rem; margin-top:26px }
+.app-more .socials { display:flex; align-items:center; justify-content:center; gap:14px; margin:20px 0 0 }
+@media(max-height:680px) {
+  .tnx-app { --header:54px }
+  .tnx-app .hero .stream-copy { padding-top:clamp(106px,21dvh,151px) }
+  .tnx-app .hero .hero-actions { margin-top:11px }
+  .tnx-app .schedule-area { margin-top:17px }
+  .tnx-app .day-preview { min-height:68px; padding-block:9px }
+}
+@media(max-width:365px) {
+  .tnx-app .hero .stream-copy { padding-inline:13px }
+  .tnx-app .hero .hero-actions .btn { font-size:.87rem }
+  .tnx-app .hero .when { font-size:.79rem; gap:6px }
+  .tnx-app .day-preview { gap:9px; padding-inline:11px }
+  .tnx-app .day-preview-title { font-size:.875rem }
+  .app-nav a { font-size:.69rem }
+}
+@media(min-width:761px) {
+  .tnx-app .hero .featured-art img { object-position:50% 29% }
+  .tnx-app .hero .stream-copy { padding-inline:28px; padding-bottom:26px }
+  .tnx-app .hero .hero-actions { max-width:400px; justify-content:flex-start }
+  .tnx-app .app-nav { border-radius:24px 24px 0 0 }
+}
+
+/* Keep the fixed tabs inside the available width, including landscape cutouts. */
+html.tnx-app {
+  --rail-left:max(5px,env(safe-area-inset-left,0px));
+  --rail-right:max(5px,env(safe-area-inset-right,0px));
+  --rail-label:min(.735rem,calc((100vw - var(--rail-left) - var(--rail-right))/22));
+  --app-rail:calc(max(66px,43px + var(--rail-label) * 1.4) + var(--safe-bottom));
+}
+.tnx-app .app-nav{padding-inline:var(--rail-right) var(--rail-left)}
+.tnx-app .app-nav a{font-size:var(--rail-label);min-width:0;min-height:calc(var(--app-rail) - var(--safe-bottom) - 1px)}
+.tnx-app .app-nav a span{max-width:95%}
+.tnx-app .top .member-side .icon-button{width:44px;height:44px}
+.tnx-app .home-content .day-preview{display:grid;grid-template-columns:minmax(max(70px,3.65rem),23%) minmax(0,1fr) auto;gap:12px;align-items:center}
+.tnx-app .home-content .day-preview-date{grid-column:auto;gap:4px;padding-inline-end:7px}
+.tnx-app .home-content :is(.day-preview-title,.day-preview-time){margin-block-start:0}
+.tnx-app .home-content .day-preview-date span{font-size:.76rem}
+.tnx-app .home-content .day-strip{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(330px,20rem)),1fr))}
+.tnx-app .app-row>span{min-width:0;overflow-wrap:anywhere}
+.tnx-app .hero .hero-actions button,.tnx-app .hero .hero-actions a{min-width:0;text-align:center;overflow-wrap:anywhere}
+@media(max-width:650px){
+  .tnx-app .pack-tools{flex-wrap:wrap}
+  .tnx-app .pack-groups{min-width:0;flex:1 1 min(100%,13rem);flex-wrap:wrap}
+  .tnx-app .pack-groups button{padding-inline:min(8px,2vw);gap:4px;max-width:100%}
+  .tnx-app .pack-groups button,.tnx-app .pack-find{min-height:44px}
+  .tnx-app .pack-find{margin-inline-start:auto}
+}
+@media(max-width:365px){
+  .tnx-app .home-content .day-preview{padding-inline:10px;gap:8px}
+  .tnx-app .hero .when{overflow-wrap:anywhere}
+  .tnx-app .hero .hero-actions{flex-wrap:wrap}
+  .tnx-app .hero .hero-actions .btn{flex-basis:min(100%,6.75rem)}
+}
+@media(min-width:761px) and (min-height:511px){
+  .tnx-app .hero:not(.is-playing) .showcase-bar{max-width:none;width:auto;inset:14px 14px auto}
+}
+@media(orientation:landscape) and (max-height:510px){
+  html.tnx-app{
+    --header:48px;
+    --gutter:max(14px,env(safe-area-inset-right,0px),env(safe-area-inset-left,0px));
+    --app-rail:calc(max(51px,34px + var(--rail-label) * 1.4) + var(--safe-bottom));
+  }
+  .tnx-app .app-nav{max-width:none;border-radius:0}
+  .tnx-app .app-nav a{padding-block:3px}
+  .tnx-app .hero:not(.is-playing){padding-top:5px}
+  .tnx-app .app-nav a span{height:25px}
+  .tnx-app .app-nav .icon{width:20px;height:20px}
+  .tnx-app .top .wordmark{font-size:min(1.6rem,36px)}
+  .tnx-app .hero:not(.is-playing) .hero-inner{display:flex;align-items:center;min-height:calc(100dvh - var(--app-rail) - var(--header) - var(--safe-top) - 11px);padding:0}
+  .tnx-app .hero:not(.is-playing) .stream-copy{flex:none;width:63%;max-width:none;padding:14px 20px 16px;margin:0}
+  .tnx-app .hero:not(.is-playing) .showcase-bar{inset:11px auto auto 11px;width:calc(37% - 20px);flex-direction:row;gap:5px}
+  .tnx-app .hero:not(.is-playing) .featured-art:after{background:linear-gradient(270deg,#0d0d18f7,#10101bdc 34%,#0e0e1830 72%,#0e0e1820)}
+  .tnx-app .hero:not(.is-playing) .showcase-bar .artist-credit{min-width:0;flex:0 1 auto;font-size:.78rem;padding-inline:8px}
+  .tnx-app .hero:not(.is-playing) .showcase-bar .showcase-buttons{padding:0;flex:none}
+  .tnx-app .hero:not(.is-playing) .showcase-bar .rotate-toggle{width:42px;height:42px}
+  .tnx-app .hero:not(.is-playing) .showcase-bar .rotation-ring{width:36px;height:36px;inset:3px}
+  .tnx-app .hero:not(.is-playing) .showcase-bar .rotate-toggle .icon{width:17px;height:17px}
+  .tnx-app .hero:not(.is-playing) .stream-copy #stream-title:not(.long-title){font-size:clamp(1.75rem,5.3vw,2.45rem);margin:2px 0 4px;letter-spacing:0}
+  .tnx-app .hero:not(.is-playing) .eyebrow{font-size:.9rem}
+  .tnx-app .hero:not(.is-playing) .when{font-size:.82rem;gap:7px}
+  .tnx-app .hero:not(.is-playing) .hero-actions{margin-top:12px;max-width:min(100%,max(400px,18rem))}
+  .tnx-app .hero:not(.is-playing) .stream-copy .hero-actions .btn .icon{width:20px;height:20px}
+  .tnx-app .hero:not(.is-playing) .hero-actions .btn{padding:8px 5px;min-height:44px;font-size:.94rem}
+}

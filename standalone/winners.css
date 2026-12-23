@@ -1,0 +1,144 @@
+/* TNX6 awards archive. The annual group is a single stage, not a ranking. */
+.win-heading,.win-bar,.win-tabs,.win-tabs button,.win-year,.win-event header,.win-person,.win-extra,.win-extra button { display:flex; align-items:center }
+.win-heading { justify-content:space-between; gap:12px; align-items:flex-end }
+.win-heading .page-heading { margin:0 }
+#win-search { width:min(320px,52%); margin-bottom:3px }
+#win-search .search { min-width:0; width:100%; border-radius:13px; background:#16171f }
+#win-search input { width:100%; direction:rtl }
+.win-bar { justify-content:space-between; gap:10px; margin:14px 0 22px; border-bottom:1px solid #ffffff15 }
+.win-tabs { gap:clamp(17px,2.5vw,35px) }
+.win-tabs button { position:relative; color:#bebecb; font-size:1rem; white-space:nowrap; font-weight:520; min-height:64px }
+.win-tabs button[aria-pressed=true] { color:var(--gold) }
+.win-tabs button[aria-pressed=true]:after { content:""; position:absolute; inset:auto 0 -1px; border-radius:3px; height:3px; background:currentColor }
+.win-year { position:relative; min-height:40px; padding:6px 13px; gap:9px; border-radius:11px; background:#181820; border:1px solid #ffffff1c; font-weight:490; font-size:.9rem; color:#edecf5; white-space:nowrap }
+.win-year .icon { width:18px; height:18px; color:#b9b8c4 }
+.win-year .icon:last-of-type { width:15px; margin-inline-start:6px }
+.win-year:focus-within { outline:2px solid var(--gold); outline-offset:3px }
+.win-year select { inset:0; position:absolute; width:100%; height:100%; opacity:0; cursor:pointer; background:var(--panel); color:var(--text); font-size:1rem }
+.win-stage {
+  position:relative; isolation:isolate; overflow:hidden; padding:30px 3.1% 33px; border-radius:22px; border:1px solid #f1b55548;
+  background:radial-gradient(ellipse at 50% -72%,#90512465,transparent 66%),
+    radial-gradient(ellipse at 50% 130%,#59361848,transparent 52%),linear-gradient(180deg,#1b1719 0%,#111016 75%,#171417);
+}
+.win-stage+.win-stage { margin-top:20px }
+.win-scene,.win-scene i,.win-scene:before,.win-scene:after { position:absolute; pointer-events:none }
+.win-scene { inset:0; z-index:-1; opacity:.94; background:radial-gradient(ellipse 50% 2px at 50% 0%,#ffda85bd,transparent),radial-gradient(ellipse 64% 2px at 50% 100%,#ffbd4d54,transparent) }
+.win-scene:before,.win-scene:after { content:""; inset:0;
+  background:conic-gradient(from 183deg at 8% -21%,transparent 0 295deg,#fdce7421 304deg,#ffe5a600 314deg,#ffd99808 316deg,#ffc0611f 327deg,transparent 338deg),
+    radial-gradient(ellipse 28% 92% at 4% -20%,#e89c3770,transparent 93%),
+    linear-gradient(121deg,transparent 3%,#c48a4130 3.09%,transparent 3.18% 4.3%,#c48a4120 4.42%,transparent 4.5%),
+    linear-gradient(56deg,transparent 7%,#c48a4120 7.09%,transparent 7.18% 8%,#c48a4114 8.1%,transparent 8.2%);
+  mask-image:linear-gradient(180deg,#000,transparent 72%,#000 100%);
+}
+.win-scene:after { transform:scaleX(-1) }
+.win-scene i { inset:0; background-position:0 0,11px 32px,2px 9px,10px 24px; opacity:.85;
+  background-image:radial-gradient(ellipse 1.45px 1.55px at 21% 21%,#ffd986d1,transparent),
+  radial-gradient(circle 1px at 81% 19%,#f4c788a8,transparent),
+  radial-gradient(circle 1.4px at 43% 68%,#e8b16075,transparent),
+  radial-gradient(ellipse 1.1px 1.35px at 26% 41%,#ffcf638c,transparent);
+  background-size:213px 157px,129px 175px,160px 91px,115px 93px;
+  mask-image:linear-gradient(175deg,#000,transparent 89%) }
+.win-scene i+i { transform:rotate(180deg); opacity:.58 }
+.win-defs { position:absolute; pointer-events:none }
+.win-stage h2 { display:flex; justify-content:center; align-items:center; gap:22px; text-align:center; font-weight:650; font-size:clamp(1.36rem,2.1vw,1.78rem); color:#fff5e1 }
+.win-stage h2 span { position:relative }
+.win-stage h2 bdi { color:var(--gold); margin-inline-end:3px; font-weight:640 }
+.win-stage h2:before,.win-stage h2:after { content:""; width:min(14%,145px); height:1px; background:linear-gradient(90deg,#e4b764,transparent) }
+.win-stage h2:after { transform:scaleX(-1) }
+.win-stage h2 span:before,.win-stage h2 span:after { content:""; position:absolute; top:50%; height:7px; width:7px; transform:translateY(-50%) rotate(45deg); background:#efbf69; box-shadow:0 0 9px #ffba4a44 }
+.win-stage h2 span:before { right:-22px }.win-stage h2 span:after { left:-22px }
+.win-prizes { display:flex; flex-wrap:wrap; justify-content:center; margin-top:18px; row-gap:25px }
+.win-prize { width:20%; position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; padding:0 6px; border-radius:14px; line-height:1.4; text-align:center; overflow-wrap:anywhere }
+.win-prize strong,.win-prize bdi { max-width:100%; text-wrap:balance }
+.win-prize strong { font-size:clamp(1rem,1.46vw,1.23rem); font-weight:630; margin-top:8px; color:#ffcf7a }
+.win-prize bdi { margin-top:5px; font-size:1rem; font-weight:500; color:#f4f3fa }
+.win-medallion { display:block; position:relative; width:min(84%,160px); aspect-ratio:150 / 138; transition:transform .23s ease }
+.win-medallion:before { content:""; position:absolute; inset:-16%; background:radial-gradient(ellipse at center,#fcae3736,transparent 68%); z-index:-1 }
+.win-face { position:relative; display:grid; place-items:center; flex:none; border-radius:50%; overflow:hidden; background:#322a26; color:#ffda92; font-weight:670; border:1px solid #ffffff21; width:38px; aspect-ratio:1 }
+.win-face img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.win-face img+span { display:none }
+.win-medallion .win-face { position:absolute; top:10.5%; left:21%; width:58%; border:2px solid #ffcf7d; outline:1px solid #fbc56069; outline-offset:3px; box-shadow:0 6px 19px #05050ab8; font-size:1.55rem }
+.win-wreath { position:absolute; width:100%; height:100%; inset:0; filter:drop-shadow(0 3px 3px #0006) }
+.win-contests { margin-top:32px }
+.win-contests:first-of-type { margin-top:6px }
+.win-contests h2 { font-weight:650; font-size:1.38rem; margin-bottom:15px }
+.win-events { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr)); align-items:start }
+.win-event { min-width:0; border-radius:18px; border:1px solid #ffffff16; padding-inline:17px; background:#16171f }
+.win-event header { justify-content:space-between; gap:10px; padding:16px 0 13px; border-bottom:1px solid #ffffff13 }
+.win-event-icon { display:grid; flex:none; place-items:center; width:34px; aspect-ratio:1; border-radius:11px; background:#ffca6912; color:#ffd180 }
+.win-event-icon .icon { width:22px; height:22px }
+.win-event h3 { font-size:1rem; font-weight:580; line-height:1.55; margin-left:auto; color:#f4f2f8; overflow-wrap:anywhere }
+.win-event header bdi { font-size:.85rem; color:#b7b7c7; font-weight:460 }
+.win-person { gap:11px; width:100%; min-height:69px; padding:11px 0; text-align:start; color:#faf9fc; font-size:1rem; font-weight:560; overflow-wrap:anywhere }
+.win-person+.win-person { border-top:1px solid #ffffff0f }
+.win-person .icon { color:#b8b9c5; width:17px; height:17px; margin-inline-start:auto }
+.win-person:focus-visible { outline-offset:0 }
+@media(hover:hover){
+  .win-prize:hover .win-medallion { transform:translateY(-4px) scale(1.05) }
+  .win-prize:hover strong,.win-tabs button[aria-pressed=false]:hover { color:#fff }
+  .win-person:hover,.win-person:hover .icon,.win-extra button:hover { color:var(--gold) }
+}
+.win-prize:active .win-medallion { transform:scale(.96) }
+.win-reason { margin:14px 0; padding:12px 14px; background:#ffffff07; border-radius:12px; font-size:.94rem; overflow-wrap:anywhere }
+.win-reason b { color:var(--gold); font-weight:520; margin-left:6px }
+.win-extra { gap:12px; justify-content:center; margin-top:13px; padding-top:10px; border-top:1px solid #ffffff14 }
+.win-extra button { font-size:.89rem; min-height:38px; gap:6px; padding:3px 8px; color:#d6d5e1 }
+.win-extra .icon { width:18px; height:18px }
+.win-card .score-actions { margin-top:14px }
+.win-card .score-settings { justify-content:flex-start }
+.win-card .score-portrait { justify-content:flex-start; width:auto; flex-direction:row }
+@media(max-width:870px){
+  .win-prize { width:33.333% }
+  .win-stage { padding:24px 2.1% }
+  .win-medallion { width:min(82%,127px) }
+}
+@media(max-width:680px){
+  .hub.winners-hall { padding-top:17px }
+  .tnx-app .hub.winners-hall { padding-top:11px }
+  .win-heading { align-items:center; gap:10px }
+  .winners-hall .win-heading .back { display:none }
+  .winners-hall .win-heading h1 { font-size:1.7rem }
+  #win-search { width:min(57%,222px); margin:0 }
+  #win-search .search { min-height:39px; gap:6px; padding:6px 10px; border-radius:11px }
+  #win-search input { font-size:1rem }
+  #win-search input::placeholder { font-size:.82rem }
+  #win-search .search .icon { width:17px; height:17px }
+  .win-bar { margin:7px 0 15px; gap:6px }
+  .win-tabs { gap:clamp(10px,3.9vw,21px) }
+  .win-tabs button { font-size:.855rem; min-height:55px }
+  .win-year { font-size:.78rem; padding:6px 9px; gap:4px; min-height:35px; border-radius:10px }
+  .win-year .icon { width:16px; height:16px }
+  .win-year .icon:last-of-type { margin:0; width:13px }
+  .win-stage { border-radius:18px; padding:18px 5px 21px }
+  .win-stage h2 { font-size:1.19rem; gap:16px }
+  .win-stage h2 span:before { right:-17px }.win-stage h2 span:after { left:-17px }
+  .win-stage h2 span:before,.win-stage h2 span:after { width:6px; height:6px }
+  .win-prizes { row-gap:19px; margin-top:14px }
+  .win-prize { padding:0 2px }
+  .win-prize strong { font-size:clamp(.77rem,3.55vw,.98rem); margin-top:4px; line-height:1.5 }
+  .win-prize bdi { font-size:clamp(.76rem,3.3vw,.91rem); margin-top:2px; line-height:1.4 }
+  .win-medallion { width:min(90%,113px) }
+  .win-medallion .win-face { border-width:1.5px; outline-offset:1.5px; font-size:1.1rem }
+  .win-contests { margin-top:23px }
+  .win-contests h2 { font-size:1.14rem; margin-bottom:11px }
+  .win-events { grid-template-columns:1fr; gap:11px }
+  .win-event { padding-inline:13px; border-radius:15px }
+  .win-event header { gap:8px; padding:12px 0 11px }
+  .win-event h3 { font-size:.93rem }
+  .win-event header bdi { font-size:.81rem }
+  .win-event-icon { width:30px; border-radius:9px }
+  .win-event-icon .icon { width:19px; height:19px }
+  .win-person { min-height:58px; padding:8px 1px; font-size:.93rem }
+  .win-person .win-face { width:35px }
+  .win-extra { gap:8px; padding-top:6px; margin-top:10px }
+  .win-extra button { min-height:40px; font-size:.82rem }
+}
+@media(max-width:360px){
+  .win-year .icon:first-child { display:none }
+  .win-tabs { gap:10px }
+  .win-tabs button { font-size:.79rem }
+  .win-year { font-size:.74rem; padding-inline:7px }
+  .win-prize strong { font-size:.74rem }
+  #win-search input::placeholder { font-size:.75rem }
+}
+@media(prefers-reduced-motion:reduce){.win-medallion{transition:none}}

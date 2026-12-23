@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c0c12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TNX6">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="/tnx/assets/tnx6-180.png">
+  <title>تنكس | TNX6</title>
+  <link rel="icon" href="/tnx/assets/badges/3.png">
+  <link rel="preload" href="/tnx/assets/Rubik.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/tnx/tnx.css">
+  <script defer src="/tnx/tnx.js"></script>
+  <script type="module" src="/tnx/chat.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">تخطّ للقسم الرئيسي</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand-side">
+        <button class="icon-button mobile-only" id="menu" aria-label="القائمة" aria-expanded="false" aria-controls="navigation" data-icon="menu-2"></button>
+        <a class="wordmark" dir="ltr" href="#home" aria-label="TNX6 الرئيسية">TNX<span>6</span></a>
+      </div>
+      <nav id="navigation" aria-label="التنقل الرئيسي">
+        <a href="#home">الرئيسية</a>
+        <a href="#schedule">الجدول</a>
+        <a href="#gallery">معرض الرسمات</a>
+        <div class="nav-menu">
+          <button id="community" aria-expanded="false" aria-controls="links">المجتمع <span data-icon="chevron-down"></span></button>
+          <div id="links" hidden>
+            <a href="#ranking"><span data-icon="trophy"></span>لوحة الصدارة</a>
+            <a href="#badges"><span data-icon="award"></span>البادجات</a>
+            <a href="#winners"><span data-icon="confetti"></span>الفائزون</a>
+            <a href="#items"><span data-icon="backpack"></span>دليل الأغراض</a>
+            <a href="#market" hidden id="market-link"><span data-icon="coins"></span>سوق الأعضاء</a>
+            <a href="#install" id="app-install"><span data-icon="device-mobile"></span>أضف تطبيق TNX6</a>
+          </div>
+        </div>
+      </nav>
+      <div class="member-side">
+        <button type="button" class="icon-button inbox-link" id="notification-bell" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifications" data-icon="bell"></button>
+        <a class="account" href="#profile-v2" id="account"></a>
+      </div>
+    </div>
+  </header>
+  <main id="content" tabindex="-1"></main>
+  <footer>
+    <div class="wrap footer-inner">
+      <a class="wordmark" dir="ltr" href="#home" aria-label="TNX6">TNX<span>6</span></a>
+      <span class="copy" dir="ltr">© TNX6 2026</span>
+    </div>
+  </footer>
+  <dialog id="notifications" aria-labelledby="notice-title"></dialog>
+  <dialog id="popup" aria-labelledby="dialog-title">
+    <div class="dialog-body">
+      <button data-action="close" class="icon-button close" aria-label="إغلاق" data-icon="x"></button>
+      <div id="detail"></div>
+    </div>
+  </dialog>
+  <dialog id="art-viewer" aria-labelledby="art-title">
+    <header class="art-header">
+      <div class="art-author">
+        <h2 id="art-title"></h2>
+        <a id="art-handle" target="_blank" rel="noopener noreferrer" dir="ltr">
+          <bdi></bdi><span data-icon="brand-twitch"></span>
+        </a>
+      </div>
+      <button id="art-copy" aria-label="نسخ رابط الرسمة" title="نسخ رابط الرسمة">
+        <span data-icon="link"></span><span class="copy-label">نسخ الرابط</span>
+      </button>
+      <button class="icon-button" id="art-close" aria-label="إغلاق" data-icon="x" autofocus></button>
+    </header>
+    <div id="art-fallback" hidden>
+      <label for="art-url">انسخ رابط المعاينة</label>
+      <input id="art-url" type="text" dir="ltr" readonly>
+    </div>
+    <div class="art-stage" id="art-stage" aria-label="عرض الرسمة" role="group">
+      <img id="art-image" alt="" draggable="false">
+      <span id="art-error" hidden>تعذّر تحميل الرسمة</span>
+    </div>
+    <div class="art-controls">
+      <div class="art-step">
+        <button id="art-prev" class="icon-button" aria-label="الرسمة السابقة" data-icon="chevron-right"></button>
+        <span id="art-index" aria-live="polite"></span>
+        <button id="art-next" class="icon-button" aria-label="الرسمة التالية" data-icon="chevron-left"></button>
+      </div>
+      <small class="art-hint">كبّر الرسمة واسحبها عشان تشوف التفاصيل</small>
+      <div class="art-zoom" dir="ltr">
+        <button id="art-minus" class="icon-button" aria-label="تصغير" title="تصغير" data-icon="zoom-out"></button>
+        <button id="art-reset" aria-label="إعادة الحجم الأصلي" title="إعادة الحجم الأصلي">100%</button>
+        <button id="art-plus" class="icon-button" aria-label="تكبير" title="تكبير" data-icon="zoom-in"></button>
+      </div>
+    </div>
+    <nav id="art-strip" aria-label="مصغرات الرسمات"></nav>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

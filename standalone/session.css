@@ -1,0 +1,46 @@
+[hidden]{display:none!important}
+.links-page{max-width:520px;margin-inline:auto}
+.links-page .action-list a{background:#181820;border:1px solid #ffffff12;padding:18px}
+.links-page .action-list .icon:last-child{margin-inline-start:auto;color:#aaa9b8}
+#community-challenges{display:grid;gap:12px}
+#community-challenges summary{color:#ffcd76;font-weight:700;cursor:pointer}
+.challenge-entry{padding-top:16px;border-top:1px solid #ffffff14;margin-top:16px}
+.challenge-entry svg{width:19px;display:inline-block;vertical-align:middle}
+.challenge-entry p{margin:5px 0}
+body{min-height:100dvh;display:flex;flex-direction:column}
+main#content{flex:1;width:100%}
+.top .account img,.member-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.real-panel{background:#181820;border:1px solid #ffffff14;border-radius:21px;padding:clamp(16px,2.4vw,34px);overflow-wrap:anywhere}
+.real-panel h2{font-size:1.28rem;margin-bottom:10px}
+.real-panel p,.action-list p{color:#bcbacb;line-height:1.85;margin-block:14px}
+.real-panel .mail-text{white-space:pre-wrap}
+.action-list{display:grid;gap:9px;margin-top:18px}
+.action-list a,.action-list button,.message{display:flex;align-items:center;gap:10px;border-radius:15px;min-height:50px;padding:12px 16px;background:#ffffff07;text-align:start;color:inherit;overflow-wrap:anywhere;line-height:1.6}
+.action-list :is(a,button):hover,.message:hover{background:#ffffff12}
+.action-list .icon,.message>.icon{color:var(--gold,#ffca69);flex:none}
+.action-list .sign-out{color:#ffaba6}
+.message+.message{margin-top:8px}
+.message span{display:grid;gap:2px;min-width:0;flex:1}
+.message small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#b4b1c0}
+.member-card .member-name{overflow-wrap:anywhere}
+.member-card .prefs{width:38px;height:38px;flex:none;color:#d5d4e1;border-radius:12px;background:#ffffff0b}
+.member-card .prefs:hover{color:#ffcc70}
+#notification-bell.pending:after{content:'';position:absolute;inset:4px 4px auto auto;width:8px;height:8px;border-radius:100%;background:#ffcc70}
+#notification-bell{position:relative}
+#live-chat{margin-block:18px}
+.real-panel .actions,.real-form{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.real-form{flex-direction:column;align-items:stretch;text-align:start}
+.real-form label{display:grid;gap:6px}
+.real-form input{border-radius:12px;padding:12px 14px;min-height:46px;width:100%;min-width:0;color:inherit;background:#0e0e17;border:1px solid #ffffff20;font:inherit}
+.real-form img{margin-inline:auto}
+.real-form [type=file]{max-width:100%}
+.upgrade{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px}
+.upgrade div{border-radius:18px;background:#ffffff07;flex:1;padding:14px 6px;color:#b7b5c4;font-size:14px}
+.upgrade b{display:block;font-size:27px;color:#fff}
+.upgrade div:last-child b,.capacity-dialog p b{color:#ffcc70}
+.tnx-push:modal{position:fixed;inset:0;margin:auto;height:fit-content}
+.tnx-push .dismiss{line-height:1}
+.pack-actions a.btn{width:100%}
+#popup .btn.full+.text-link{margin-top:16px}
+@media(max-width:600px){.real-panel .section-row{flex-wrap:wrap}.member-name .prefs{width:32px;height:32px}.member-card .member-summary>div{min-width:0}.member-card .member-name h1{min-width:0;max-width:55vw}.action-list button{font:inherit}}
+@media(min-width:2000px){:root{font-size:clamp(18px,1vw,24px)}.wrap{width:min(90%,84rem)}}
