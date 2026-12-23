@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
 
 const source='standalone/';
-const text=name=>read(source+name,'utf8');
+const text=name=>read(source+name,'utf8').replace(/\r\n/g,'\n');
 export const pages=['', 'login','profile','profile-v2','dashboard','events','leaderboards','fan-art','badges','winners','items','market','links','challenges'];
 const modules=['icons.js','notify.js','sfu-decoder.js','realtime.js','chat.js'];
 const extras=['manifest.webmanifest','tnx6-sw.js'];

@@ -159,7 +159,7 @@ function heroContent(){
   const date = (['اليوم','بكرا'].includes(when) ? dayNames[localDate(slot.start).getUTCDay()]+'، ' : '') + dateText(slot.start);
   const status = checking ? 'نتحقّق من حالة البث…' : 'البث القادم';
   return `<div class="eyebrow">${icon('broadcast')}${status} ${flag}</div>
-    <h1 id="stream-title">${when} <em>${timeLabel(slot.start)}</em></h1>
+    <h1 id="stream-title" class="${when.length>5?'long-weekday':''}">${when} <em>${timeLabel(slot.start)}</em></h1>
     <div class="when"><span>${icon('calendar-event')}${date}</span><i></i><span>${icon('clock')}بتوقيت السعودية</span></div>
     <div class="hero-actions">
       ${tnxEvents.homeSaveButton(upcoming)}

@@ -40,8 +40,11 @@
   .hero:not(.is-playing) .eyebrow { font-size:1.16em; gap:.54em }
   .hero:not(.is-playing) .eyebrow .icon { width:1.35em; height:1.35em }
   .hero:not(.is-playing) #stream-title:not(.named-appointment):not(.narrow-title) {
-    font-size:clamp(3rem,6.16vw,7.375rem);
+    font-size:clamp(3rem,6.16vw,118px);
     margin:.095em 0 .159em;
+  }
+  .hero:not(.is-playing) #stream-title.long-weekday:not(.named-appointment):not(.narrow-title) {
+    font-size:clamp(2.45rem,5.2vw,99px);
   }
   .hero:not(.is-playing) .when { gap:1em; font-size:1.05em; flex-wrap:wrap; row-gap:5px }
   .hero:not(.is-playing) .when span { gap:.48em }

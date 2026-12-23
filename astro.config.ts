@@ -28,14 +28,6 @@ export default defineConfig({
   },
 
   integrations: [
-    {
-      name: 'tnx6-standalone',
-      hooks: {
-        'astro:server:setup': ({ server }) => {
-          server.middlewares.use(serveStandalone);
-        },
-      },
-    },
     tailwind({
       applyBaseStyles: false,
     }),
@@ -79,6 +71,17 @@ export default defineConfig({
     astrowind({
       config: './src/config.yaml',
     }),
+    {
+      name: 'tnx6-standalone',
+      hooks: {
+        'astro:config:setup': ({ command, updateConfig }) => {
+          if (command === 'dev') updateConfig({ trailingSlash: 'ignore' });
+        },
+        'astro:server:setup': ({ server }) => {
+          server.middlewares.use(serveStandalone);
+        },
+      },
+    },
   ],
 
   image: {
