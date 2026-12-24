@@ -10,7 +10,7 @@ const artDialog = $('#art-viewer');
 const desktopArtwork = !appView && matchMedia('(min-width: 801px)').matches ? 'Mariyo.webp' : '';
 const showcase = createShowcase(artworks,desktopArtwork);
 const viewer = createArtViewer(artDialog, id => {
-  if(typeof tnxSavedArt!=='undefined')tnxSavedArt.viewer(activePage,id);
+  tnxGalleryLikes.viewer(activePage,id);
   if (activePage === 'home') {
     if (id === 'gallery') id = 'home';
     else showcase.select(id);
@@ -257,7 +257,7 @@ function galleryView() {
         <option value="">كل الرسّامين</option>
         ${[...new Set(artworks.map(a=>a.artist))].sort((a,b)=>a.localeCompare(b,'ar')).map(name=>'<option>'+name+'</option>').join('')}
       </select>
-      ${typeof tnxSavedArt==='undefined'?'':tnxSavedArt.tools()}
+      ${tnxGalleryLikes.tools()}
       <small id="art-results" role="status"></small>
     </div>
     <div id="results"></div></div>`;
@@ -281,9 +281,9 @@ function renderResults() {
   if (activePage === 'gallery') {
     const artist = $('#art-filter').value;
     displayedArt = artworkOrder.filter(art => (!artist || artist === art.artist) && matches(art.artist, art.twitch, art.discord));
-    if(typeof tnxSavedArt!=='undefined')displayedArt=tnxSavedArt.filter(displayedArt);
+    tnxGalleryLikes.sort(displayedArt);
     $('#art-results').textContent = displayedArt.length + ' من ' + artworks.length;
-    cells = typeof tnxSavedArt==='undefined'?displayedArt.map(artTile):tnxSavedArt.tiles(displayedArt,artTile);
+    cells = tnxGalleryLikes.tiles(displayedArt,artTile);
     target.className = 'art-list';
   } else {
     const mine = activePage === 'profile-v2';

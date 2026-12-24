@@ -82,9 +82,18 @@ const tnxCommerce=(()=>{
   if(visible(l)||l.mine&&['releasing','expired','cancelled'].includes(l.state))watch={lot:l.id,details:true,state:l.state,qty:available(l.itemKey)};
  }
  function direction(t){return t.direction==='incoming'}
- const pointsOrItem=t=>t.offerMode==='points'?money(t.wantedPoints):t.offerMode==='gift'?'هدية':name(t.wantedName,t.wantedQuantity);
+ // Earlier offers contain a snapshot of the Arabic name instead of an item key.
+ function tradeSide(raw,qty){
+  const key=normalize(String(raw||'')).replace(/^تغير العنوان/,'تغيير العنوان');
+  const product=find(raw)||catalog.find(i=>normalize(i.name)===key);
+  const image=product?art(product.itemKey):icon('backpack');
+  return `<div class="cx-exchange-item">${image}<strong>${name(product?.itemKey||raw||'غرض',qty)}</strong></div>`;
+ }
  function exchange(t){
-  const incoming=direction(t),a=item(t.offeredName,t.offeredQuantity),b=t.offerMode==='item'?item(t.wantedName,t.wantedQuantity):pointsOrItem(t);
+  const incoming=direction(t),a=tradeSide(t.offeredName,t.offeredQuantity);
+  const b=t.offerMode==='item'?tradeSide(t.wantedName,t.wantedQuantity):t.offerMode==='points'?
+   `<div class="cx-exchange-item"><img class="cx-art" src="assets/items/reward-points.webp" alt="نقطة"><strong class="cx-points" dir="ltr">${n(t.wantedPoints)}</strong></div>`:
+   `<div class="cx-exchange-item is-gift">${icon('gift')}<strong>هدية</strong></div>`;
   return `<div class="cx-swap"><div><small>بتستلم</small>${incoming?a:b}</div>${icon('repeat')}<div><small>بتعطي</small>${incoming?b:a}</div></div>`;
  }
  function tradeHTML(){
@@ -98,13 +107,74 @@ const tnxCommerce=(()=>{
     ${t.status==='pending'?row('ينتهي',date(t.expiresAt))+`<div class="cx-actions">${direction(t)?btn('take',t.id,'قبول العرض','gold')+btn('decline',t.id,'رفض'):btn('revoke',t.id,'إلغاء المقايضة')}</div>`:''}`);
   if(t.status==='pending')watch={trade:t.id};
  }
- function ingredients(r){return r.ingredients.map(g=>row(`${art(g.itemKey)}${e(g.name)}`,`<bdi dir="ltr" class="${g.have<g.need?'cx-low':''}">${n(g.have)} / ${n(g.need)}</bdi>`)).join('')}
+ let selectedRecipe='';
+ const recipeName=r=>e(find(r.itemKey)?.name||r.name||r.itemKey);
+ const recipeDetails=r=>`<span>${icon('clock')}${r.durationSeconds?n(Math.ceil(r.durationSeconds/60))+' دقيقة':'كرافت فوري'}</span><span>${icon('circle-check')}${r.successRate===100?'نجاح مضمون':'نسبة النجاح '+n(r.successRate)+'٪'}</span>`;
+ const craftSnapshot=r=>JSON.stringify([craft.requirementsRevision,r.itemKey,r.quantity,r.durationSeconds,r.successRate,r.ingredients.map(i=>[i.itemKey,i.have,i.need])]);
  function craftHTML(){
   const j=craft.activeJob;
-  return `<div class="cx-head"><h2>وصفات الكرافت</h2><small>المتاح / المطلوب</small></div>
-   ${j?box(item(j.itemKey,j.quantity),btn('claim',j.jobId,'استلام','gold',j.status!=='ready')):''}
-   <div class="cx-grid">${craft.recipes.map(r=>box(item(r.itemKey,r.quantity)+ingredients(r),btn('craft',r.recipeKey,r.canCraft?'كرافت':({ingredients:'المواد ما تكفي',output_limit:'وصلت حد الحقيبة',active_job:'عندك كرافت قيد التنفيذ'}[r.reason]||'غير متاح'),'gold',!r.canCraft))).join('')}</div>
-   ${craft.history?.length?`<details><summary>آخر عمليات الكرافت</summary>${craft.history.map(h=>row(e(h.name||find(h.itemKey)?.name||'وصفة'),date(h.completedAt))).join('')}</details>`:''}`;
+  const order=['chest.rare','stream.title_custom','stream.bet_cancel','stream.nuke','role.class_sergeant'];
+  const rank=i=>{const pos=order.indexOf(i.itemKey);return pos<0?order.length:pos};
+  const list=[...craft.recipes].sort((a,b)=>rank(a)-rank(b));
+  const current=list.find(r=>r.recipeKey===selectedRecipe)||list[0];
+  if(!current&&!j)return empty('ما فيه وصفات متاحة حاليًا.');
+  const reason={ingredients:'المواد ما تكفي',output_limit:'وصلت حد الحقيبة',active_job:'عندك كرافت قيد التنفيذ'};
+  const recipe=current?`<div class="bench-recipes" role="group" aria-label="اختر الوصفة">
+    ${list.map(r=>`<button type="button" data-cx="chooseRecipe" data-ref="${e(r.recipeKey)}" aria-pressed="${r===current}" aria-controls="recipe-details">${art(r.itemKey)}<span>${recipeName(r)}</span></button>`).join('')}
+   </div>
+   <div id="recipe-details" aria-live="polite">
+    <div class="bench-product">${art(current.itemKey)}<div>
+     <small>الناتج</small><h3>${recipeName(current)}${current.quantity>1?` <bdi dir="ltr">×${n(current.quantity)}</bdi>`:''}</h3>
+     <div class="recipe-meta">${recipeDetails(current)}</div>
+    </div></div>
+    <div class="bench-cost"><div><span>المواد المطلوبة</span><span>المتاح / المطلوب</span></div>
+     ${current.ingredients.map(i=>`<div>${art(i.itemKey)}<b>${e(i.name)}</b>
+       <bdi dir="ltr" class="${i.have<i.need?'short':'ok'}">${n(i.have)} / ${n(i.need)}</bdi></div>`).join('')}
+    </div>
+    ${btn('craft',current.recipeKey,current.canCraft?'مراجعة الكرافت '+icon('chevron-left'):reason[current.reason]||'غير متاح','gold',!current.canCraft)}
+   </div>`:'';
+  return `<div class="craft-desk"><section class="craft-book" aria-labelledby="recipe-title">
+   <h2 id="recipe-title">${icon('stack-2')}وصفات الكرافت</h2>
+   ${j?box(item(j.itemKey,j.quantity),btn('claim',j.jobId,j.status==='ready'?'استلام':'قيد التصنيع','gold',j.status!=='ready')):''}
+   ${recipe}</section>
+   ${craft.history?.length?`<details><summary>آخر عمليات الكرافت</summary>${craft.history.map(h=>row(e(h.name||find(h.itemKey)?.name||'وصفة'),date(h.completedAt))).join('')}</details>`:''}</div>`;
+ }
+ function reviewRecipe(r){
+  const rows=r.ingredients.map(i=>`<tr>
+   <th scope="row"><div>${art(i.itemKey,'bench-art')}<span>${e(i.name)}</span></div></th>
+   <td><bdi dir="ltr">${n(i.have)}</bdi></td>
+   <td class="craft-spend"><bdi dir="ltr">−${n(i.need)}</bdi></td>
+   <td class="craft-left"><bdi dir="ltr">${n(i.have-i.need)}</bdi></td>
+  </tr>`).join('');
+  const payload={clientRequestId:uuid(),recipeKey:r.recipeKey,expectedRequirementsRevision:craft.requirementsRevision};
+  ++seq;watch={recipe:r.recipeKey,snapshot:craftSnapshot(r)};
+  modal(`<div class="craft-confirm">
+   <div class="craft-output" data-tone="${find(r.itemKey)?.tone||'amber'}">
+    <div class="craft-stage">
+     <span class="craft-label">${icon('stack-2')}تأكيد الكرافت</span>
+     <span class="piece-ring" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+     ${art(r.itemKey,'bench-art')}
+    </div>
+    <h2 id="dialog-title" tabindex="-1" aria-describedby="craft-details craft-note">${recipeName(r)}<bdi dir="ltr">×${n(r.quantity)}</bdi></h2>
+    <div id="craft-details">${recipeDetails(r)}</div>
+   </div>
+   <form id="cx-f" class="craft-review">
+    <table aria-label="المواد المطلوبة للكرافت">
+     <thead><tr><th scope="col">المواد</th><th scope="col">المتاح</th><th scope="col">الخصم</th><th scope="col">المتبقي</th></tr></thead>
+     <tbody>${rows}</tbody>
+    </table>
+    <p id="craft-note">تنخصم المواد عند التأكيد، والمحجوز ما يتغيّر.</p>
+    <p role="alert"></p>
+    <div class="bench-actions"><button type="submit" class="btn primary">${icon('check')}تأكيد الكرافت</button>
+     <button type="button" class="btn secondary" data-action="close">رجوع</button></div>
+   </form></div>`,'bench-dialog');
+  popup.scrollTop=0;
+  const f=$('#cx-f');
+  f.onsubmit=event=>{
+   event.preventDefault();
+   validate();
+   if(!working&&!f.querySelector('[type=submit]').disabled)send('/crafting/start',payload,'');
+  };
  }
 
  function sheet(title,body){
@@ -343,7 +413,7 @@ const tnxCommerce=(()=>{
   const x=stock(w.key);
   if(x&&f.elements.qty)f.elements.qty.max=Math.min(99,x.availableQuantity);
   const invalidAmount=w.key&&available(w.key)<(w.qty||+f.elements.qty?.value||1);
-  const disabled=invalidAmount||(w.cost||w.fee||0)>session.points||w.unit&&x?.sellPrice!==w.unit||w.use&&!x?.canUse||w.recipe&&!craft?.recipes.some(r=>r.recipeKey===w.recipe&&r.canCraft);
+  const disabled=invalidAmount||(w.cost||w.fee||0)>session.points||w.unit&&x?.sellPrice!==w.unit||w.use&&!x?.canUse||w.recipe&&!craft?.recipes.some(r=>r.recipeKey===w.recipe&&r.canCraft&&craftSnapshot(r)===w.snapshot);
   if(disabled){
    f.querySelector('[type=submit]').disabled=true;
    f.querySelector('[role=alert]').textContent=invalidAmount?'تغيّرت الكمية. المتاح الآن '+available(w.key)+' فقط.':'تغيّرت البيانات، راجع العملية مرة ثانية.';
@@ -474,11 +544,14 @@ const tnxCommerce=(()=>{
     const t=bid(k);if(t)return saleDecision(a,lot(t.lotId),t);
   }
   if(['take','decline','revoke'].includes(a))return tradeDecision(a,trade(k));
+  if(a==='chooseRecipe'){
+   selectedRecipe=k;paint(true);
+   $('.bench-recipes [aria-pressed=true]')?.focus({preventScroll:true});
+   return;
+  }
   if(a==='craft'){
    const r=craft.recipes.find(x=>x.recipeKey===k);if(!r?.canCraft)return refresh(true);
-   return confirm('تأكيد الكرافت',item(r.itemKey,r.quantity)+ingredients(r)+
-    '<small>تُخصم المواد المطلوبة من المتاح فقط، وينضاف الغرض للحقيبة فورًا.</small>','تأكيد الكرافت','/crafting/start',
-    {clientRequestId:uuid(),recipeKey:k,expectedRequirementsRevision:craft.requirementsRevision},'',{recipe:k});
+   return reviewRecipe(r);
   }
   if(a==='claim'&&craft.activeJob?.status==='ready')return confirm('استلام الغرض',item(craft.activeJob.itemKey,craft.activeJob.quantity),'استلام','/crafting/claim',{jobId:k},'تم استلام الغرض');
   if(!stock(k)?.availableQuantity||!session.liveBag)return note('الغرض غير متاح','تغيّرت الكمية أو تعذّر التحقق من الحقيبة.');

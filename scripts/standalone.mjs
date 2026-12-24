@@ -5,7 +5,7 @@ import {Script} from 'node:vm';
 const source='standalone/';
 const text=name=>read(source+name,'utf8').replace(/\r\n/g,'\n');
 export const pages=['', 'login','profile','profile-v2','dashboard','events','leaderboards','fan-art','badges','winners','items','market','links','challenges'];
-const modules=['icons.js','notify.js','sfu-decoder.js','realtime.js','chat.js','item-visuals.js'];
+const modules=['icons.js','notify.js','sfu-decoder.js','realtime.js','item-visuals.js'];
 const extras=['manifest.webmanifest','tnx6-sw.js'];
 export function standalone(){
   const files=JSON.parse(text('files.json'));
@@ -19,7 +19,7 @@ export function standalone(){
   values.set('tnx/tnx.css',css);
   values.set('tnx/tnx.js',scripts);
   const html=text('index.html').replace('<script defer src="/tnx/tnx.js">','<script defer src="/data/badge-progression-policy.js?v=20261030"></script>\n  <script defer src="/tnx/tnx.js">')
-    .replace(/(\/tnx\/(?:tnx.js|tnx.css|chat.js))"/g,'$1?v='+id+'"');
+    .replace(/(\/tnx\/(?:tnx.js|tnx.css))"/g,'$1?v='+id+'"');
   if(/tnx-home|tnx-stats-strip|tnx-page-bg|astro-island|اختصارات المجتمع|previewHost|trial-store|حساب تجريبي/.test(html+scripts))throw Error('Not a clean standalone document');
   for(const page of pages)values.set((page?page+'/':'')+'index.html',html);
   return {values,id};

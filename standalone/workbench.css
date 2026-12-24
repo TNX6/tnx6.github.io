@@ -1,0 +1,183 @@
+/* Live recipe picker. Keep the review aligned with the original workbench. */
+.craft-desk{width:min(100%,656px);margin-inline:auto}
+.craft-book{border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:23px 26px 25px}
+.craft-book h2,.bench-product,.bench-cost>div,.recipe-meta,.recipe-meta span{display:flex;align-items:center;gap:10px}
+.craft-book h2{font-size:1.21rem;margin:0 0 20px}
+.craft-book h2 .icon{color:var(--accent);width:23px;height:23px}
+.craft-book .cx-box{margin-bottom:16px}
+.bench-recipes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.bench-recipes button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:11px 4px;background:#101019;border-radius:13px;border:1px solid #ffffff10}
+.bench-recipes button:hover{background:#ffffff0e}
+.bench-recipes button[aria-pressed=true]{border-color:#fdc161b0;color:var(--gold);background:#ffbd5010}
+.bench-recipes button span{font-size:.84rem;font-weight:540;line-height:1.42;text-wrap:balance;text-align:center}
+.bench-recipes img{width:min(58px,100%);height:58px}
+.bench-product{margin-block:18px;padding:4px 10px;gap:16px}
+.bench-product .cx-art{width:96px;height:96px;filter:drop-shadow(0 5px 12px #0006)}
+.bench-product h3{font-size:1.28rem;margin-block:3px;text-align:start}
+.bench-product small,.recipe-meta,.bench-cost>div:first-child{color:var(--quiet);font-size:.88rem}
+.recipe-meta{flex-wrap:wrap;gap:4px 10px}
+.recipe-meta span{gap:5px}
+.recipe-meta .icon{width:16px;height:16px}
+.recipe-meta span+span .icon{color:#6de3c0}
+.bench-cost{background:var(--field);border-radius:16px;padding:12px 17px 4px}
+.bench-cost>div{padding:10px 0;font-size:.95rem}
+.bench-cost>div:first-child{justify-content:space-between;padding-top:1px}
+.bench-cost>div+div{border-top:1px solid var(--line)}
+.bench-cost img{width:38px;height:38px}
+.bench-cost bdi{margin-inline-start:auto;color:var(--gold);white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+.bench-cost .ok{color:#71e4c1}
+.craft-book #recipe-details>.cx-btn{margin-top:18px;width:100%;min-height:48px}
+.craft-book #recipe-details>.cx-btn:disabled{background:#ffffff0a;border:1px solid var(--line);color:#c4c2d2;opacity:1}
+@media(max-width:700px){
+ .craft-book{padding:16px 13px 17px;border-radius:18px}
+ .craft-book h2{font-size:1.12rem;margin-bottom:14px}
+ .bench-recipes{gap:5px}
+ .bench-recipes button{padding:7px 2px;gap:4px;border-radius:11px}
+ .bench-recipes img{height:clamp(38px,11.3vw,56px)}
+ .bench-recipes button span{font-size:clamp(.69rem,3.07vw,.83rem);line-height:1.45}
+ .bench-product{margin-block:15px;padding-inline:2px;gap:11px}
+ .bench-product .cx-art{width:72px;height:72px}
+ .bench-product h3{font-size:1.12rem}
+ .bench-product small,.recipe-meta,.bench-cost>div{font-size:.85rem}
+ .bench-cost{padding-inline:12px}
+ .bench-cost img{width:33px;height:33px}
+}
+@media(max-width:355px){
+ .craft-book{padding-inline:10px}
+ .bench-recipes{gap:4px}
+ .bench-recipes button span{font-size:.65rem}
+ .bench-cost>div{gap:6px}
+ .bench-product .cx-art{width:60px;height:60px}
+ .recipe-meta{font-size:.77rem}
+}
+#popup.bench-dialog{overflow:auto;overscroll-behavior:contain;border-radius:23px;scrollbar-width:thin}
+#popup.bench-dialog .dialog-body,#popup.bench-dialog #detail{padding:0}
+.bench-dialog .bench-art{display:block;flex:none;object-fit:contain}
+.craft-confirm{--line:#ffffff18;text-align:center}
+.craft-confirm h2{margin:0;font-weight:730;outline:none}
+.craft-review p{margin:0;text-align:center}
+.craft-review [role=alert]:empty{display:none}
+.craft-review [role=alert]{margin-top:12px;color:#ffae95}
+.craft-review .btn{min-width:0}
+.craft-review .btn .icon{width:19px;height:19px}
+.craft-review .btn:disabled{opacity:.5;cursor:not-allowed}
+/* Confirming a recipe. Keep the catalog, timer and claim views independent. */
+#popup.bench-dialog:has(.craft-confirm){
+  width:min(450px,calc(100% - 24px));max-width:calc(100% - 20px);
+  max-height:calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background:#17171f;border-color:#ffffff22;box-shadow:0 25px 90px #05050daa;
+}
+#popup.bench-dialog:has(.craft-confirm) .close{
+  left:12px;top:12px;width:41px;height:41px;border:1px solid #ffffff12;background:#0b0b159e
+}
+#popup.bench-dialog:has(.craft-confirm) .close:hover{background:#2e2e3c}
+.craft-confirm{--cp-pad:23px;--cp-stage:177px;padding:0;isolation:isolate}
+.craft-stage{
+  height:var(--cp-stage);position:relative;isolation:isolate;overflow:hidden;
+  display:grid;place-items:center;
+  background:radial-gradient(ellipse 58% 89% at 50% 51%,rgb(var(--tint)/.25),transparent 84%),
+    linear-gradient(180deg,rgb(var(--tint)/.07),transparent)
+}
+.craft-stage:before,.craft-stage:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
+.craft-stage:before{
+  background:repeating-linear-gradient(120deg,transparent 0 17px,rgb(var(--tint)/.09) 17px 18px);
+  mask-image:linear-gradient(120deg,#0008,transparent 35% 65%,#0008)
+}
+.craft-stage:after{background:linear-gradient(transparent 64%,#17171f)}
+.craft-stage .piece-ring{width:calc(var(--cp-stage)*.83);max-width:none;top:55%;z-index:-2}
+.craft-stage .bench-art{
+  width:calc(var(--cp-stage)*.74);height:calc(var(--cp-stage)*.74);margin-top:17px;
+  filter:drop-shadow(0 8px 11px #09051496)
+}
+.craft-label,.craft-output h2,#craft-details,#craft-details span,.craft-review th div{
+  display:flex;align-items:center
+}
+.craft-label{position:absolute;right:18px;top:19px;gap:7px;color:#ece9f6;font-size:.87rem;font-weight:560}
+.craft-label .icon{width:19px;height:19px;color:var(--gold)}
+.craft-output h2{justify-content:center;gap:9px;padding:0 12px;font-size:1.49rem;line-height:1.42}
+.craft-output h2 bdi{
+  flex:none;white-space:nowrap;font-size:.87rem;line-height:1.6;padding:0 7px;border-radius:7px;color:#eceaf3;
+  background:#ffffff0a;border:1px solid #ffffff21;font-weight:610
+}
+#craft-details{justify-content:center;margin-top:7px;font-size:.89rem;line-height:1.6;color:#cdccd9}
+#craft-details span{gap:6px}
+#craft-details span+span:before{content:"";width:1px;height:14px;background:#ffffff24;margin-inline:14px 8px}
+#craft-details .icon{width:17px;height:17px}
+#craft-details span+span .icon{color:#7de2bc}
+.craft-review{padding:20px var(--cp-pad) var(--cp-pad)}
+.craft-review table{width:100%;border-collapse:collapse;table-layout:fixed;border-block:1px solid var(--line);line-height:1.35}
+.craft-review tr+tr,.craft-review tbody{border-top:1px solid var(--line)}
+.craft-review th,.craft-review td{padding:0;text-align:center}
+.craft-review th:first-child{width:39%;text-align:start}
+.craft-review th:last-child,.craft-review td:last-child{width:17%}
+.craft-review thead th{padding-block:11px;color:#b9b9c9;font-weight:500;font-size:.83rem}
+.craft-review tbody th{padding-block:10px;font-size:.95rem;font-weight:610}
+.craft-review th div{gap:10px}
+.craft-review .bench-art{width:40px;height:40px}
+.craft-review td{font-variant-numeric:tabular-nums;white-space:nowrap;color:#c2c2d0;font-size:.96rem;font-weight:490}
+.craft-review .craft-spend{font-weight:640;color:var(--gold)}
+.craft-review .craft-left{font-weight:650;color:var(--text)}
+.craft-review #craft-note{font-size:.85rem;color:#b9b9c9;line-height:1.55;margin-top:14px;text-wrap:balance}
+.craft-review .bench-actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:16px}
+.craft-review .bench-actions .btn{font-size:.98rem;min-height:49px;line-height:1.35;padding:10px 6px}
+.craft-review .primary:hover{transform:none}
+.craft-review .secondary{background:#ffffff08;border-color:#ffffff1a}
+.craft-review .secondary:hover{background:#ffffff12}
+@media(prefers-reduced-motion:no-preference){
+  .craft-stage .bench-art{animation:craft-place .27s ease-out}
+  @keyframes craft-place{from{opacity:.45;transform:translateY(5px) scale(.93)}}
+}
+@media(max-width:480px){
+  .craft-confirm{--cp-stage:161px;--cp-pad:17px}
+  .craft-label{font-size:.81rem;right:14px;top:17px;gap:6px}
+  .craft-output h2{font-size:1.34rem}
+  #craft-details{font-size:.85rem}
+  .craft-review{padding-top:17px}
+  .craft-review .bench-art{width:35px;height:35px}
+  .craft-review th div{gap:7px}
+  .craft-review tbody th,.craft-review td{font-size:.89rem}
+  .craft-review thead th,.craft-review #craft-note{font-size:.8rem}
+  .craft-review .bench-actions .btn{font-size:.92rem;min-height:47px}
+}
+@media(max-width:360px),(max-height:620px) and (orientation:portrait){
+  .craft-confirm{--cp-stage:138px;--cp-pad:13px}
+  .craft-label{right:12px;font-size:.76rem;gap:4px;top:14px}
+  .craft-label .icon{width:16px;height:16px}
+  .craft-stage .bench-art{margin-top:23px;width:96px;height:96px}
+  .craft-stage .piece-ring{top:59%;width:105px}
+  .craft-output h2{font-size:1.2rem}
+  #craft-details{font-size:.8rem;margin-top:5px}
+  .craft-review{padding-top:14px}
+  .craft-review .bench-art{width:30px;height:30px}
+  .craft-review th div{gap:5px}
+  .craft-review tbody th,.craft-review td{font-size:.82rem}
+  .craft-review thead th,.craft-review #craft-note{font-size:.74rem}
+  .craft-review thead th,.craft-review tbody th{padding-block:8px}
+  .craft-review .bench-actions{margin-top:12px;gap:7px}
+}
+@media(max-height:525px) and (min-width:550px){
+  #popup.bench-dialog:has(.craft-confirm){width:min(715px,calc(100% - 22px))}
+  #popup.bench-dialog:has(.craft-confirm) .close{top:7px;left:8px;width:38px;height:38px}
+  .craft-confirm{--cp-stage:153px;--cp-pad:16px;display:grid;grid-template-columns:35% minmax(0,1fr);align-items:center}
+  .craft-output{padding-bottom:10px}
+  .craft-stage{background:radial-gradient(ellipse 65% 70% at 50% 55%,rgb(var(--tint)/.21),transparent)}
+  .craft-stage:before{mask-image:radial-gradient(ellipse,#0009,transparent 84%)}
+  .craft-stage:after{background:linear-gradient(transparent 87%,#17171f)}
+  .craft-stage .piece-ring{width:110px;top:86px}
+  .craft-stage .bench-art{margin-top:18px;width:104px;height:104px}
+  .craft-label{top:9px;inset-inline:0;justify-content:center;font-size:.8rem}
+  .craft-output h2{font-size:1.15rem;gap:6px;padding-inline:7px}
+  .craft-output h2 bdi{font-size:.79rem;padding-inline:5px}
+  #craft-details{font-size:.78rem}
+  #craft-details span+span:before{margin-inline:7px 1px}
+  .craft-review{padding:46px var(--cp-pad) 14px 12px}
+  .craft-review table{border-top:none}
+  .craft-review thead th{padding-block:0 8px;font-size:.77rem}
+  .craft-review tbody th{padding-block:7px;font-size:.86rem}
+  .craft-review th div{gap:6px}
+  .craft-review .bench-art{width:32px;height:32px}
+  .craft-review td{font-size:.87rem}
+  .craft-review #craft-note{font-size:.79rem;margin-top:9px}
+  .craft-review .bench-actions{margin-top:12px}
+  .craft-review .bench-actions .btn{min-height:44px;font-size:.89rem}
+}

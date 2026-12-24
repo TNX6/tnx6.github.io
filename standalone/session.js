@@ -114,7 +114,7 @@ function profileContent(tab,id){
  if(tab==='achievements')return session.hasStats?'<div id="personal-badges" aria-live="polite"></div>':emptyPanel('تعذّر تحميل البادجات.',true);
  if(tab==='streak')return session.hasStats?streakView():emptyPanel('تعذّر تحميل الستريك.',true);
  if(!session.available)return emptyPanel('تعذّر تحميل محتويات الحقيبة.',true);
- return tnxInventory.view()+session.items.filter(i=>!i.itemKey).map(i=>`<p class="message">${escapeText(i.name)} × ${i.totalQuantity}</p>`).join('')+'<tnx-live-chat id="live-chat"></tnx-live-chat>';
+ return tnxInventory.view()+session.items.filter(i=>!i.itemKey).map(i=>`<p class="message">${escapeText(i.name)} × ${i.totalQuantity}</p>`).join('');
 }
 function openItem(key){
  const item=catalog.find(c=>c.itemKey===key);if(!item)return;

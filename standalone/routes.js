@@ -106,11 +106,6 @@ async function navigate(){
    if(session.available)tnxInventory.update();
    if(shortcut==='settings')settings();
    if(shortcut==='capacity')capacityDialog();
-   if(shortcut==='chat'&&$('#live-chat')){
-     await customElements.whenDefined('tnx-live-chat');
-     if(turn!==revision)return;
-     const chat=$('#live-chat');chat.shadowRoot.querySelector('details').open=true;chat.scrollIntoView({block:'center'});
-   }
  }
  tnxCommerce.mount(requested,shortcut);
  if(selectedArt)viewer.open(displayedArt,selectedArt);
@@ -121,7 +116,6 @@ function settings(){
   <button data-act="push">${icon('bell')}تنبيهات البث</button>
   <button data-act="capacity">${icon('mail')}سعة البريد</button>
   <button data-act="banner">${icon('photo')}تغيير البنر</button>
-  <a href="#chat">${icon('messages')}شات البث</a>
   <button class="sign-out" data-act="logout">${icon('logout')}تسجيل الخروج</button>
  </div>`,'account-settings');
 }
