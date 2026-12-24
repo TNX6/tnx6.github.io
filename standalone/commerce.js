@@ -503,7 +503,8 @@ const tnxCommerce=(()=>{
  }
 
  function mount(page,hash){
-  nextRefresh=Date.now()+60000;
+  nextRefresh=page==='market'?Infinity:Date.now()+60000;
+  marketDue=Infinity;marketAllowed=0;observed=null;
   reading=0;section=page;watch=null;view=hash;search='';affordable=false;
   detail=/^(?:listing|trade)-[\da-f-]{36}$/.test(hash)?hash.slice(hash.indexOf('-')+1):null;
   if(page==='market'&&(detail||!isMember))view=detail&&isMember?'market-mine':'market';
@@ -512,15 +513,35 @@ const tnxCommerce=(()=>{
   else if(page==='profile-v2')showSaved();
  }
  function active(){return ['market','trades','crafting','profile-v2'].includes(section)||!!watch}
- let nextRefresh=0;
+ let nextRefresh=0,marketDue=Infinity,marketAllowed=0,observed=null,interacted=0;
+ document.addEventListener('tnx-listings-change',()=>{
+   if(section!=='market'||document.hidden||siteBudget.level===3)return;
+   const due=Math.max(Date.now(),watch?0:marketAllowed)+Math.random()*[2500,5000,9000][siteBudget.level];
+   marketDue=Math.min(marketDue,due);
+ });
  setInterval(()=>{
-   if(!active()||document.hidden||siteBudget.level===3||Date.now()<nextRefresh)return;
-   const delay=watch?[3000,9000,30000]:section==='profile-v2'?[180000,300000,600000]:[120000,240000,480000];
-   nextRefresh=Date.now()+delay[siteBudget.level]+Math.random()*800;
+   if(!active()||document.hidden||siteBudget.level===3||working||reading)return;
+   const now=Date.now(),level=siteBudget.level;
+   if(observed!==watch){
+     observed=watch;interacted=now;
+     nextRefresh=watch?now+[3000,9000,30000][level]:section==='market'?Infinity:now+60000;
+   }
+   if(now<Math.min(nextRefresh,marketDue))return;
+   if(section==='market'){
+     marketDue=Infinity;
+     marketAllowed=now+[30000,90000,240000][level];
+   }
+   const delay=watch?(now-interacted<18000?[3000,9000,30000]:[30000,90000,180000]):
+     section==='profile-v2'?[180000,300000,600000]:[120000,240000,480000];
+   nextRefresh=!watch&&section==='market'?Infinity:now+delay[level]+Math.random()*800;
    refresh();
  },1500);
- document.addEventListener('tnx-notice-change',()=>{if(active()&&!working&&!reading&&!document.hidden&&siteBudget.level<3)refresh()});
- document.addEventListener('click',()=>{if(watch)nextRefresh=Math.min(nextRefresh,Date.now()+3000)});
+ document.addEventListener('tnx-notice-change',()=>{
+   if(active()&&!document.hidden&&siteBudget.level<3)nextRefresh=Date.now();
+ });
+ document.addEventListener('click',()=>{if(watch&&siteBudget.level<3){
+   interacted=Date.now();nextRefresh=Math.min(nextRefresh,interacted+[3000,9000,30000][siteBudget.level]);
+ }});
  document.addEventListener('visibilitychange',async()=>{
   if(document.hidden||!active())return;
   const previous=session.account?.id;

@@ -104,7 +104,8 @@ async function navigate(){
  if(requested!=='achievements'||session.hasStats)tnxCommunity.mount(requested,memberLink,false,badgeSlug);
  if(requested!=='ranking'){
    if(['home','schedule'].includes(requested))rankStream.start(null,null,'agenda');
-   else if(requested==='market'||isMember)rankStream.start(null,null,'updates');
+   else if(requested==='market')rankStream.start(null,null,'listings');
+   else if(isMember)rankStream.start(null,null,'updates');
    else firstIdentity.then(()=>{if(isMember&&turn===revision)rankStream.start(null,null,'updates')});
  }
  memberLink='';

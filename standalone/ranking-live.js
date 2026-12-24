@@ -47,6 +47,7 @@ const rankStream=(()=>{
         try{msg=JSON.parse(ev.data)}catch{return lost()}
         if(!msg||typeof msg!=='object')return lost();
         const recovered=errors>0;
+        const resuming=siteBudget.connected&&siteBudget.level===3&&msg.mode?.level<3;
         errors=0;
         if(msg.mode){
           siteBudget.set(msg.mode);
@@ -59,6 +60,8 @@ const rankStream=(()=>{
         }
         if(msg.agenda&&topic==='agenda'&&siteBudget.level!==3)tnxEvents.acceptShared(msg.agenda);
         if(msg.broadcast&&topic==='agenda')tnxEvents.acceptStatus(msg.broadcast,msg.today);
+        if(topic==='listings'&&siteBudget.level<3&&(msg.listingsChanged||recovered||resuming))
+          document.dispatchEvent(new Event('tnx-listings-change'));
         for(const [key,patch] of [['points','pointsPatch'],['watchtime','watchPatch']]){
           const full=Array.isArray(msg[key]),rows=full?msg[key]:msg[patch];
           if(!rows)continue;
