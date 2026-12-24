@@ -207,12 +207,13 @@ const tnxCommerce=(()=>{
   return 'ما وصلنا تأكيد نهائي. راجع حالة العملية قبل إرسال طلب جديد.';
  }
  const receiptKey=()=> 'tnx6.receipt.'+session.account?.id;
- function storedTime(){try{return Number(localStorage.getItem('tnx6.market.read.'+identity))||0}catch{return 0}}
+ function storedTime(){try{return Number(localStorage.getItem('tnx6.market.read.'+session.account?.id))||0}catch{return 0}}
  function markRead(){
   if(market&&identity)try{localStorage.setItem('tnx6.market.read.'+identity,String(market.now))}catch{}
   updateAccount();
  }
  function pending(){
+  if(isMember&&session.notice)return !!(session.notice.trade||session.notice.bid||session.notice.latest>storedTime());
   if(!isMember||identity!==session.account?.id)return false;
   const cutoff=storedTime();
   return !!(trades?.some(t=>direction(t)&&t.status==='pending')||market?.bids.some(turn)||
@@ -456,21 +457,27 @@ const tnxCommerce=(()=>{
   const p=$('[data-profile-points]');if(p)p.textContent=session.points==null?'—':n(session.points);
   if(changed&&section==='profile-v2'&&$('[data-pack]'))tnxInventory.update();
  }
- async function refresh(force=false,all=false){
+ async function refresh(force=false,all=false,noticesOnly=false){
   if(working||document.hidden&&!force||reading&&!force)return;
   const user=session.account?.id||'',now=++epoch;
   if(user!==identity){identity=user;market=trades=craft=null}
   reading=now;
   const wantMarket=all||section==='market'||watch?.lot||watch?.listing||force&&section==='profile-v2';
   const wantTrades=user&&(all||section==='trades'||watch?.trade);
-  const wantBag=user&&(force||watch?.details||watch?.key||watch?.cost||section==='profile-v2'||section==='market'&&!session.liveBag);
+  const wantBag=!noticesOnly&&user&&(force||watch?.details||watch?.key||watch?.cost||section==='profile-v2'||section==='market'&&!session.liveBag);
   try{
-   const [m,t,c,s]=await Promise.allSettled([wantMarket?get('/market'):null,wantTrades?get('/trades'):null,user&&section==='crafting'?get('/crafting'):null,wantBag?get('/me'):null]);
+   const [m,t,c,s]=await Promise.allSettled([wantMarket?get('/market'):null,wantTrades?get('/trades'):null,!noticesOnly&&user&&section==='crafting'?get('/crafting'):null,wantBag?get('/me'):null]);
    if(now!==reading||user!==(session.account?.id||'')||working)return;
    if(m.value)market=m.value;
    if(t.value)trades=t.value;
    if(c.value)craft=c.value;
    if(s.value)apply(s.value);
+   if(noticesOnly)return !!(m.value&&t.value);
+   if(session.notice&&m.value){
+     session.notice.bid=m.value.bids.some(turn);
+     session.notice.latest=Math.max(0,...m.value.lots.filter(l=>l.mine&&!l.relisted&&['sold','expired'].includes(l.state)&&m.value.now-l.changed<604800000).map(l=>l.changed));
+   }
+   if(session.notice&&t.value)session.notice.trade=t.value.some(t=>direction(t)&&t.status==='pending');
    if(m.value||t.value)updateAccount();
    const fail=section==='market'?m:section==='trades'?t:section==='crafting'?c:null;
    const el=$('#cx-panel');
@@ -496,6 +503,7 @@ const tnxCommerce=(()=>{
  }
 
  function mount(page,hash){
+  nextRefresh=Date.now()+60000;
   reading=0;section=page;watch=null;view=hash;search='';affordable=false;
   detail=/^(?:listing|trade)-[\da-f-]{36}$/.test(hash)?hash.slice(hash.indexOf('-')+1):null;
   if(page==='market'&&(detail||!isMember))view=detail&&isMember?'market-mine':'market';
@@ -504,20 +512,22 @@ const tnxCommerce=(()=>{
   else if(page==='profile-v2')showSaved();
  }
  function active(){return ['market','trades','crafting','profile-v2'].includes(section)||!!watch}
- let tick=0;
- setInterval(()=>{if(active()&&!document.hidden&&++tick>=(watch?1:section==='profile-v2'?5:3)){tick=0;refresh()}},3000);
+ let nextRefresh=0;
+ setInterval(()=>{
+   if(!active()||document.hidden||siteBudget.level===3||Date.now()<nextRefresh)return;
+   const delay=watch?[3000,9000,30000]:section==='profile-v2'?[180000,300000,600000]:[120000,240000,480000];
+   nextRefresh=Date.now()+delay[siteBudget.level]+Math.random()*800;
+   refresh();
+ },1500);
+ document.addEventListener('tnx-notice-change',()=>{if(active()&&!working&&!reading&&!document.hidden&&siteBudget.level<3)refresh()});
+ document.addEventListener('click',()=>{if(watch)nextRefresh=Math.min(nextRefresh,Date.now()+3000)});
  document.addEventListener('visibilitychange',async()=>{
   if(document.hidden||!active())return;
   const previous=session.account?.id;
   const current=await accountAPI('/api/me').catch(()=>null);
   if(current&&previous!==current.user?.twitchId)return location.reload();
-  refresh(true);
+  if(siteBudget.level<3)refresh(true);
  });
- function pollNotices(){
-  if(isMember&&!document.hidden&&!working&&!reading&&!popup.open)refresh(false,true);
- }
- setTimeout(pollNotices,4500);
- setInterval(pollNotices,90000);
  popup.addEventListener('close',()=>{if(!popup.open){watch=null;++seq}});
  document.addEventListener('input',ev=>{
   if(ev.target.id==='cx-search'){search=ev.target.value;$('#cx-lots').innerHTML=listHTML()}
@@ -561,5 +571,5 @@ const tnxCommerce=(()=>{
   if(a==='sell')return sell(k);
   if(a==='publish')return publish(k);
  });
- return {panel,marketView,controls,mount,get,notices,pending,markRead,loadNotices:()=>refresh(true,true)};
+ return {panel,marketView,controls,mount,get,notices,pending,markRead,loadNotices:()=>refresh(true,true,true)};
 })();

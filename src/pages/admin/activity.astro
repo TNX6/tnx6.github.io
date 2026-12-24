@@ -39,6 +39,23 @@ const metadata = {
         </div>
       </header>
 
+      <section class="usage-meter" id="usage" hidden aria-label="استهلاك Cloudflare">
+        <div class="quota-header"><h2>استهلاك <bdi>Cloudflare</bdi></h2>
+          <strong role="status" data-meter="status">جاري قراءة الاستهلاك</strong></div>
+        <p data-meter="reason"></p>
+        <p>استهلاك الحساب اليوم · يتجدد الحد اليومي الساعة ٣ ص بتوقيت السعودية</p>
+        <div class="quotas" data-meter="core"></div>
+        <details><summary>عدادات إضافية وحدود الحماية</summary>
+          <div class="quotas more-quotas" data-meter="more"></div>
+          <p>تشمل الأرقام استخدام الحساب كاملًا، وقد تتأخر الإحصاءات. الحدود اليومية احترازية على أساس الحصة المجانية، ولا تمثّل الفاتورة.</p>
+          <p>يخف التحديث عند ٦٠٪ ثم ٧٥٪، ويتوقف عند ٨٥٪ أو إذا تأخرت القراءة أكثر من ١٠ دقائق. تعود الحماية التلقائية مع أول قراءة جديدة بعد ٣ صباحًا بتوقيت السعودية. الإيقاف اليدوي يستمر حتى تلغيه.</p>
+        </details>
+        <div class="quota-bottom">
+          <div><div data-meter="time"></div><span data-meter="error" role="alert"></span></div>
+          <div><button type="button" data-meter="refresh">تحديث القراءة</button>
+            <button type="button" data-meter="pause" hidden>إيقاف التحديث التلقائي</button></div>
+        </div>
+      </section>
       <section class="activity-stats" aria-label="إحصائيات الحضور">
         <article class="activity-stat">
           <span class="activity-stat-icon" aria-hidden="true">●</span>
@@ -693,7 +710,34 @@ const metadata = {
         animation: none !important;
       }
     }
+    .usage-meter { --accent:#6be4b7; padding:clamp(15px,2vw,25px); border-radius:20px; margin:18px 0; border:1px solid #ffffff1e; background:#15151c; color:#faf8f3; text-align:right; scroll-margin-top:90px }
+    .usage-meter[hidden],.usage-meter [hidden] {display:none!important}
+    .usage-meter :is(p,summary,.quota-bottom){font-size:.88rem;line-height:1.85;color:#c6c5cf;margin:8px 0}
+    .usage-meter .quota-header,.usage-meter .quota-bottom,.usage-meter .quota>div {display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+    .usage-meter h2 {margin:0;font-size:clamp(1.2rem,1.8vw,1.5rem);font-weight:700;color:#fff}
+    .usage-meter [data-meter="status"] {color:var(--accent);display:flex;align-items:center;font-size:.88rem;gap:8px}
+    .usage-meter [data-meter="status"]::before {content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+    .usage-meter[data-level="1"],.usage-meter[data-level="2"],.usage-meter .quota:is([data-threshold="1"],[data-threshold="2"]){--accent:#ffca69}
+    .usage-meter[data-level="3"],.usage-meter .quota[data-threshold="3"] {--accent:#ff9b89}
+    .usage-meter .quota[data-threshold="0"]{--accent:#6be4b7}
+    .usage-meter .quotas {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:12px;margin:18px 0}
+    .usage-meter .quota {background:#0e0f15;border-radius:14px;padding:15px;min-width:0;font-size:.92rem;font-weight:600;font-variant-numeric:tabular-nums}
+    .usage-meter .quota bdi {color:var(--accent);font-weight:700}
+    .usage-meter .quota .quota-n,.usage-meter .quota .quota-n bdi{font-size:.79rem;font-weight:450;color:#afafbe}
+    .usage-meter .quota .quota-n b{color:white}
+    .usage-meter progress{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:5px;overflow:hidden;margin:13px 0;background:#ffffff1a;accent-color:var(--accent)}
+    .usage-meter progress::-webkit-progress-bar{background:#ffffff0c}
+    .usage-meter progress::-webkit-progress-value {background:var(--accent);border-radius:5px}
+    .usage-meter progress::-moz-progress-bar {background:var(--accent)}
+    .usage-meter summary {cursor:pointer;color:#ffce7a;width:fit-content}
+    .usage-meter .quota-bottom {margin:14px 0 0;border-top:1px solid #ffffff18;padding-top:14px}
+    .usage-meter .quota-bottom>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
+    .usage-meter button {border-radius:11px;min-height:42px;color:#eeeef2;background:#24252f;padding:8px 14px;font-weight:600;font-size:.85rem;border:1px solid #ffffff19;cursor:pointer}
+    .usage-meter button[data-meter="refresh"] {background:#ffca69;color:#191206}
+    .usage-meter button:disabled {opacity:.6}
+    .usage-meter [role="alert"] {color:#ff9b89}
   </style>
+  <script is:inline src="/usage-meter.js?v=1"></script>
 
   <script is:inline>
     ;(() => {
@@ -812,6 +856,7 @@ const metadata = {
       }
 
       function redirectUnauthorized(status) {
+        window.TNXUsage?.stop()
         stopPolling()
         clearDashboardDom()
         state.authorized = false
@@ -831,6 +876,7 @@ const metadata = {
         if (dashboard) dashboard.hidden = false
 
         state.authorized = true
+        window.TNXUsage?.mount()
       }
 
       function renderStats(payload = {}) {
@@ -998,7 +1044,13 @@ const metadata = {
 
         if (fetchNow) loadPresence({ skeleton: false })
         if (!state.pollTimer) {
-          state.pollTimer = window.setInterval(() => loadPresence({ skeleton: false }), 10_000)
+          let due=Date.now()+30000
+          state.pollTimer = window.setInterval(() => {
+            const stage=window.tnxAdminBudget??3
+            if(stage===3||Date.now()<due||document.hidden)return
+            due=Date.now()+[30000,60000,180000][stage]
+            loadPresence({ skeleton: false })
+          }, 10_000)
         }
       }
 

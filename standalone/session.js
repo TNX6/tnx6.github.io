@@ -23,19 +23,36 @@ async function identify(){
  sessionError=failed;
  if(!user||user.twitchId!==session.account?.id){
    ++profileAttempt;profileQuery=null;
-   session.unread=0;
+   session.unread=0;session.notice=null;session.indicatorAt=0;
    Object.assign(session,{ready:false,liveBag:false,account:null,items:[],mail:[],badges:[],hasStats:false,points:null,streak:{count:null},box:null,available:false});
  }
  isMember=!!user;
  if(!user)return;
  session.account={id:String(user.twitchId),handle:String(user.login||'').toLowerCase(),displayName:String(user.displayName||user.login),image:picture(user.profileImageUrl)};
  session.account.initial=Array.from(session.account.displayName)[0]||'؟';
- accountAPI('/api/me/mailbox/count').then(data=>{
-   if(attempt!==accountAttempt||session.ready)return;
-   session.unread=nonnegative(data.counts?.unread);
-   updateAccount();
- }).catch(()=>{});
+ checkNotices(true);
 }
+let noticeCheck,repeatNotice=false;
+async function checkNotices(force=false){
+ if(!isMember||document.hidden||!session.account)return;
+ if(!force&&Date.now()-(session.indicatorAt||0)<45000)return;
+ if(noticeCheck){repeatNotice=true;return noticeCheck}
+ const user=session.account.id,version=accountAttempt;
+ noticeCheck=(async()=>{
+   const result=await accountAPI('/api/site-hub/notices');
+   if(version!==accountAttempt||user!==session.account?.id||result.who!==user||!result.notice)return;
+   session.indicatorAt=Date.now();session.notice=result.notice;
+   session.unread=nonnegative(result.notice.unread);
+   updateAccount();
+ })().catch(()=>{}).finally(()=>{
+   noticeCheck=null;
+   if(repeatNotice){repeatNotice=false;setTimeout(()=>checkNotices(true),650)}
+ });
+ return noticeCheck;
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&isMember&&siteBudget.level<3)checkNotices();
+});
 function avatarPicture(){const a=session.account;return a.image?`<img src="${escapeText(a.image)}" alt="">`:escapeText(a.initial)}
 function avatarHTML(classes){return `<span class="${classes}" aria-hidden="true">${avatarPicture()}</span>`}
 async function loadAccount(force=false){
@@ -56,6 +73,7 @@ async function loadAccount(force=false){
   const points=snapshot?.points??economy?.economy?.points??stats?.points;
   session.points=points!=null&&Number.isSafeInteger(+points)?+points:null;
   session.box=mail;session.mail=Array.isArray(mail?.messages)?mail.messages:[];
+  if(mail)session.unread=session.mail.filter(m=>!m.read).length;
   session.badges=person?.earned??[];
   session.badgeStats={attendance:stats?.checkins,quiz:person?.metrics?.[2]??undefined};
   const minutes=nonnegative(person?.minutes);

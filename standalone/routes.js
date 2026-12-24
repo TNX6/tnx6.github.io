@@ -102,6 +102,11 @@ async function navigate(){
  }
  window.scrollTo(0,0);
  if(requested!=='achievements'||session.hasStats)tnxCommunity.mount(requested,memberLink,false,badgeSlug);
+ if(requested!=='ranking'){
+   if(['home','schedule'].includes(requested))rankStream.start(null,null,'agenda');
+   else if(requested==='market'||isMember)rankStream.start(null,null,'updates');
+   else firstIdentity.then(()=>{if(isMember&&turn===revision)rankStream.start(null,null,'updates')});
+ }
  memberLink='';
  if(requested==='profile-v2'){
    if(session.available)tnxInventory.update();
@@ -109,8 +114,22 @@ async function navigate(){
    if(shortcut==='capacity')capacityDialog();
  }
  tnxCommerce.mount(requested,shortcut);
+ const target=$('#cx-panel')||$('[data-pack]');
+ if(target){
+   const bar=document.createElement('div');
+   bar.className='budget-refresh';
+   bar.hidden=true;
+   bar.innerHTML='<span>التحديث التلقائي متوقف</span><button type="button" class="text-link" data-act="manual-refresh">تحديث الآن</button>';
+   target.before(bar);
+   setTimeout(()=>{if(turn===revision)showBudgetRefresh()},1300);
+ }
  if(selectedArt)viewer.open(displayedArt,selectedArt);
 }
+function showBudgetRefresh(){
+ const el=$('.budget-refresh');
+ if(el)el.hidden=siteBudget.level!==3;
+}
+document.addEventListener('tnx-budget',showBudgetRefresh);
 function settings(){
  modal(`<h2 id="dialog-title">إعدادات الحساب</h2>
  <div class="action-list">
@@ -144,14 +163,28 @@ async function capacityDialog(){
 async function notifications(){
  await firstIdentity;
  if(!isMember)return openBell();
- if(!session.ready||Date.now()-session.loaded>30000)await loadAccount();
- updateAccount();
- await tnxCommerce.loadNotices();
- tnxCommerce.markRead();
- const items=session.mail.filter(m=>!m.read||giftPending(m)).slice(0,8);
- modal(`<h2 id="dialog-title">الإشعارات</h2><div class="action-list">${tnxCommerce.notices()}${items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('')||(tnxCommerce.notices()?'':'<p>'+(session.box?'ما عندك إشعارات جديدة.':'تعذّر تحميل البريد.')+'</p>')}
-  <a href="#mail">${icon('mail')}البريد</a><button data-act="push">${icon('bell')}تنبيهات البث</button></div>`,'account-settings')
+ if(notificationLoading)return;
+ const user=session.account.id,button=$('#notification-bell'),turn=revision;
+ notificationLoading=true;button.setAttribute('aria-busy','true');
+ try{
+   const [mail,activity]=await Promise.allSettled([accountAPI('/api/me/mailbox'),tnxCommerce.loadNotices()]);
+   if(user!==session.account?.id||turn!==revision)return;
+   const ok=mail.status==='fulfilled'&&Array.isArray(mail.value?.messages);
+   if(ok){
+     session.box=mail.value;session.mail=mail.value.messages;
+     session.unread=session.mail.filter(m=>!m.read).length;
+   }
+   const complete=ok&&activity.status==='fulfilled'&&activity.value===true;
+   if(complete){session.notice=null;tnxCommerce.markRead()}
+   updateAccount();
+   const items=ok?session.mail.filter(m=>!m.read||giftPending(m)).slice(0,8):[];
+   const links=tnxCommerce.notices()+items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('');
+   modal(`<h2 id="dialog-title">الإشعارات</h2><div class="action-list">${links||(!complete?'':'<p>ما عندك إشعارات جديدة.</p>')}
+   ${complete?'':'<button data-act="retry-bell">تعذّر تحديث بعض الإشعارات · إعادة المحاولة</button>'}
+   <a href="#mail">${icon('mail')}البريد</a><button data-act="push">تنبيهات البث</button></div>`,'account-settings');
+ }finally{notificationLoading=false;button.removeAttribute('aria-busy')}
 }
+let notificationLoading=false;
 async function openBell(){
  if(popup.open)popup.close();
  try{
@@ -231,11 +264,16 @@ function confirmGift(action){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act],#notification-bell,#app-install');
  if(!b)return;
- if(b.id==='notification-bell')return notifications();
+ if(b.id==='notification-bell'||b.dataset.act==='retry-bell')return notifications();
  if(b.id==='app-install'){e.preventDefault();return install()}
  const a=b.dataset.act;
  if(a==='push')return openBell();
  if(a==='reload')return location.reload();
+ if(a==='manual-refresh'){
+   b.disabled=true;
+   try{session.loaded=0;await navigate()}finally{b.disabled=false}
+   return;
+ }
  if(!isMember)return;
  if(a==='prefs')settings();
  if(a==='capacity')capacityDialog();

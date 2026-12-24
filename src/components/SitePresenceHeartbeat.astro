@@ -82,6 +82,8 @@
 
     async function sendHeartbeat(forced = false) {
       if (document.visibilityState === 'hidden' || isSending) return
+      const stage = window.tnxAdminBudget ?? 3
+      if (!forced && (stage === 3 || Date.now() - (readSharedState().sentAt || 0) < [25000, 55000, 175000][stage])) return
       if (!(await ensureAuthenticated())) return
 
       const path = currentPath()

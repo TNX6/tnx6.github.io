@@ -60,7 +60,7 @@ function updateAccount(){
   const link=$('#account');
   link.href='#profile-v2';
   link.innerHTML=(isMember?avatarHTML('member-avatar'):icon('user-circle'))+'بروفايلي';
-  const unread=session.ready?session.mail.filter(m=>!m.read).length:session.unread||0;
+  const unread=session.unread||0;
   const bell=$('#notification-bell');
   const activity=tnxCommerce.pending();
   bell.classList.toggle('pending',!!unread||activity);
@@ -184,7 +184,8 @@ function gallery(media){
  showcase.unmount();media.innerHTML=showcase.markup(icon);
  showcase.mount(media.querySelector('.showcase'),viewer);
 }
-const canWatch=()=>activePage==='home'&&visibleHero&&stream?.live&&!stream.stale&&!document.hidden;
+const canWatch=()=>siteBudget.level<3&&activePage==='home'&&visibleHero&&stream?.live&&!stream.stale&&!document.hidden;
+document.addEventListener('tnx-budget',()=>syncPlayer());
 function stopRoom(){
  const old=tnxRealtime;tnxRealtime=null;
  if(!old)return;

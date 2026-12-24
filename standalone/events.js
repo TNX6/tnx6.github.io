@@ -319,20 +319,21 @@ const tnxEvents = (() => {
     }catch{inform('تعذّر فتح التنبيهات. جرّب الجرس من الرئيسية.')}
   }
 
+  function acceptShared(data){
+    if(!['home','schedule'].includes(page)||document.hidden||!data?.ok||!Array.isArray(data.events))return;
+    ++publicRequest;
+    const version=JSON.stringify(data);
+    if(version===previous&&!loadFailed&&Date.now()<nextChange)return;
+    previous=version;items=data.events;broadcast=data.broadcast??null;today=data.today;
+    loadFailed=false;draw();
+  }
   async function refresh() {
     if (!['schedule','home'].includes(page) || document.hidden) return;
     const sequence = ++publicRequest;
     try {
       const data = await request(api);
       if (sequence !== publicRequest) return;
-      const version = JSON.stringify(data);
-      if (version === previous && !loadFailed && Date.now()<nextChange) return;
-      previous = version;
-      items = data.events;
-      broadcast = data.broadcast ?? null;
-      today = data.today;
-      loadFailed = false;
-      draw();
+      acceptShared(data);
     } catch {
       if (sequence !== publicRequest) return;
       loadFailed = true;
@@ -345,7 +346,8 @@ const tnxEvents = (() => {
     if (!link) return;
     link.hidden = false;
     link.innerHTML = `<a class="owner-tools" href="#manage-events">
-      ${icon('calendar-event')}<span>إدارة الجدول</span>${icon('chevron-left')}</a>`;
+      ${icon('calendar-event')}<span>إدارة الجدول</span>${icon('chevron-left')}</a>
+      <a class="owner-tools" href="/admin/activity/#usage">${icon('lock')}<span>استهلاك Cloudflare</span>${icon('chevron-left')}</a>`;
   }
   function management() {
     const manage = $('#event-manager');
@@ -361,6 +363,7 @@ const tnxEvents = (() => {
       <div class="owner-title"><div><h1>إدارة الجدول</h1><p>المواعيد بتوقيت السعودية. النشر ما يرسل إشعار بث.</p></div>
       <button class="btn primary" data-agenda="create">${icon('calendar-plus')}إضافة موعد</button></div>
       <div class="owner-note"><span>${icon('lock')}خاص بمالك القناة</span>
+        <a href="/admin/activity/#usage" class="text-link">استهلاك Cloudflare</a>
         <a href="#schedule" class="text-link">عرض الجدول ${icon('chevron-left')}</a></div>
       ${drafts.length?`<details class="owner-drafts" ${draftsOpen?'open':''}>
         <summary>${icon('chevron-down')}المسودات <span>${drafts.length}</span><small>تظهر لك فقط</small></summary>
@@ -569,12 +572,26 @@ const tnxEvents = (() => {
   };
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pageshow',e=>{if(e.persisted)sync();});
+  let nextPrivate=0;
   setInterval(()=>{
-    if (document.hidden) return;
-    if (page==='schedule' || page==='home') refresh();
-    else if (page==='manage-events' && role && !busy && !popup.open) loadPrivate(true);
+    if(document.hidden)return;
+    if(page==='schedule'||page==='home'){
+      if(Date.now()>=nextChange)draw();
+      return;
+    }
+    if(page==='manage-events'&&role&&!busy&&!popup.open&&siteBudget.level!==3&&Date.now()>=nextPrivate){
+      nextPrivate=Date.now()+[30000,90000,180000][siteBudget.level];loadPrivate(true);
+    }
   },20000);
   return {
+    acceptShared,
+    acceptStatus(status,day){
+      if(!['home','schedule'].includes(page)||document.hidden||typeof status?.live!=='boolean')return;
+      broadcast=status;
+      if(day)today=day;
+      if(previous)previous=JSON.stringify({ok:true,today,events:items,broadcast});
+      draw();
+    },
     scheduleView() {
       return `<div class="wrap page calendar-page">
         <header class="program-title"><h1>جدول تنكس</h1>
