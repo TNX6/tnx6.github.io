@@ -31,6 +31,7 @@ const firstIdentity=identify().finally(()=>{sessionPending=false;updateAccount()
 const loadingCard=()=>'<div class="wrap page"><div class="empty" role="status">نحمّل حسابك…</div></div>';
 async function navigate(){
  const turn=++revision;
+ rankStream.stop();
  let requested=currentHash();
  const selectedArt=artworks.find(a=>a.id===requested);
  const date=scheduleSelection(requested);

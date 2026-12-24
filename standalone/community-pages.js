@@ -44,8 +44,71 @@ const tnxCommunity=(()=>{
     if(key==='watchtime')return value.replace(/(\d+)d/g,'$1 ي').replace(/(\d+)h/g,'$1 س').replace(/(\d+)min/g,'$1 د').replace(/(\d+)s/g,'$1 ث');
     return /^\d+$/.test(value)?readableNumber(value):value;
   }
+  function duration(seconds){
+    const minutes=Math.floor(seconds/60);
+    return [[Math.floor(minutes/1440),'ي'],[Math.floor(minutes/60)%24,'س'],[minutes%60,'د']]
+      .filter(([n])=>n).map(([n,u])=>n+' '+u).join(' ')||'0 د';
+  }
+  function applyBoard(key){
+    const live=rankStream.tables[key];
+    if(!live||!data)return;
+    const all=Array.from(live.values()).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:a[0]>b[0]?1:0));
+    for(const [id] of data.boards[key])if(!live.has(id)){
+      delete data.members[id][key];
+      if(key==='watchtime')delete data.members[id].minutes;
+    }
+    data.boards[key]=all.map(([id,n,name],i)=>{
+      const m=data.members[id]??={name:name||id};
+      if(name)m.name=name;
+      const value=key==='watchtime'?duration(n):readableNumber(n);
+      if(key==='watchtime')m.minutes=Math.floor(n/60);
+      else if(m.metrics)m.metrics[0]=n;
+      m[key]={rank:i+1,value};
+      return [id,value];
+    });
+  }
+  function showStatus(){
+    const badge=$('#rank-status');if(!badge)return;
+    const [mode,label]=rankStream.describe(category);
+    if(badge.dataset.state===mode)return;
+    badge.dataset.state=mode;badge.textContent=label;
+  }
+  function newScores(key,animate){
+    const target=$('#hub-results');
+    if(!data||page!=='ranking'||!target)return;
+    const visible=category===key;
+    const before=visible&&animate?rankMotion.capture(target):null;
+    const ranks=before?new Map(data.boards[key].map(([id],i)=>[id,i+1])):null;
+    applyBoard(key);
+    const sheet=$('.member-sheet[data-people]');
+    if(sheet&&popup.open){
+      const ids=sheet.dataset.people.split(',');
+      const dl=sheet.querySelector('.member-metrics');
+      if(dl)dl.innerHTML=Object.keys(boards).filter(k=>data.boards[k].length)
+        .map(k=>ids.map(id=>memberMetric(k,data.members[id])).join('')).join('');
+      const copy=sheet.querySelector('.member-copy'),m=data.members[ids[0]];
+      if(copy)copy.dataset.value=[m.name,...Object.keys(boards).filter(k=>m[k]).map(k=>boards[k]+' #'+m[k].rank+' · '+m[k].value),'TNX6'].join(' | ');
+    }
+    if(!visible)return;
+    const html=rankList();
+    if(html===target.rankHTML)return;
+    const focus=target.contains(document.activeElement)?document.activeElement.dataset:null;
+    const y=window.scrollY;
+    target.innerHTML=target.rankHTML=html;
+    if(focus){
+      const same=[...target.querySelectorAll('button')].find(el=>el.dataset.hub===focus.hub&&el.dataset.value===focus.value);
+      (same||$('#hub-search'))?.focus({preventScroll:true});
+    }
+    if(before){
+      if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:'instant'});
+      rankMotion.move(target,before,ranks);
+    }
+  }
   function useDirectory(next){
-    if(data===next)return;
+    if(data===next){
+      if(page==='ranking')for(const k of Object.keys(boards))applyBoard(k);
+      return;
+    }
     data=next;
     if(!data)return;
     const badges=data.badges;
@@ -54,6 +117,7 @@ const tnxCommunity=(()=>{
     people=Object.keys(data.members).filter(id=>data.members[id].earned);
     for(const k of Object.keys(boards)){
       data.boards[k].forEach(([id,value],i)=>{data.members[id][k]={rank:i+1,value:score(k,value)}});
+      applyBoard(k);
     }
   }
   async function load(){
@@ -98,8 +162,8 @@ const tnxCommunity=(()=>{
       return;
     }
     const title='ابحث باسم العضو',options=choices(boards,category,'board');
-    main.innerHTML=`<div class="hub-tools">${options}${field('hub-search',title)}</div><div id="hub-results" aria-live="polite"></div>
-    <p class="hub-source">${volatile?'البيانات من آخر نسخة محلية محفوظة':'من بيانات مجتمع تنكس العامة'}</p>`;
+    main.innerHTML=`<div class="hub-tools ranking-tools">${options}<span id="rank-status" role="status"></span>${field('hub-search',title)}</div><div id="hub-results"></div>`;
+    showStatus();
     render();
   }
   const openMember=id=>`data-hub="member" data-value="${safe(id)}"`;
@@ -110,11 +174,11 @@ const tnxCommunity=(()=>{
     const podium=!q&&all.length>=3;
     const leaders=podium?`<div class="podium">${[1,0,2].map(i=>{
       const id=all[i][0],item=data.members[id][category];
-      return `<button class="place place-${i+1}" ${openMember(id)}><span class="place-icon">${icon(i?'medal':'crown')}</span>${avatar(id)}<span class="position">${i+1}</span><strong>${title(id)}</strong><bdi dir="rtl">${safe(item.value)}</bdi></button>`;
+      return `<button class="place place-${i+1}" data-rank="${i+1}" ${openMember(id)}><span class="place-icon">${icon(i?'medal':'crown')}</span>${avatar(id)}<span class="position">${i+1}</span><strong>${title(id)}</strong><bdi dir="rtl">${safe(item.value)}</bdi></button>`;
     }).join('')}</div>`:'';
     const list=rows.slice(podium?3:0,offset).map(([id])=>{
       const r=data.members[id][category];
-      return `<button class="rank-row" ${openMember(id)}><bdi class="rank-number" dir="ltr">#${r.rank}</bdi>${avatar(id)}<strong>${title(id)}</strong><bdi dir="rtl">${safe(r.value)}</bdi>${icon('chevron-left')}</button>`;
+      return `<button class="rank-row" data-rank="${r.rank}" ${openMember(id)}><bdi class="rank-number" dir="ltr"><span>#${r.rank}</span></bdi>${avatar(id)}<strong>${title(id)}</strong><bdi dir="rtl">${safe(r.value)}</bdi>${icon('chevron-left')}</button>`;
     }).join('');
     return leaders+`<div class="sub-row"><h2>${q?'نتائج البحث':'ترتيب الأعضاء'} <small>${readableNumber(rows.length)}</small></h2><span>${boards[category]}</span></div><div class="ranking-list">${list}</div>
     <div class="hub-more">${rows.length>offset?`<button class="btn secondary" data-hub="load">عرض المزيد ${icon('chevron-down')}</button>`:''}${offset>20?'<button class="text-link" data-hub="less">عرض أقل</button>':''}</div>`;
@@ -311,7 +375,7 @@ const tnxCommunity=(()=>{
     const text=[m.name,...ranked.map(k=>boards[k]+' #'+m[k].rank+' · '+m[k].value),'TNX6'].join(' | ');
     const members=other?[id,other]:[id];
     const metrics=keys.map(key=>members.map(person=>memberMetric(key,data.members[person])).join('')).join('');
-    modal(`<div class="member-sheet">
+    modal(`<div class="member-sheet" data-people="${safe(members.join(','))}">
       <div class="member-banner">
         ${other?'<h2 id="dialog-title" tabindex="-1" autofocus>مقارنة الأعضاء</h2>':'<span class="member-brand" dir="ltr" aria-hidden="true">TNX<span>6</span></span>'}
         ${members.map(person=>memberIdentity(person,!!other)).join('')}
@@ -340,10 +404,11 @@ const tnxCommunity=(()=>{
   }
   function render(){
     const target=$('#hub-results'); if(!target||!data)return;
-    target.innerHTML=page==='ranking'?rankList():badgesList();
+    target.innerHTML=target.rankHTML=page==='ranking'?rankList():badgesList();
   }
   let wantedCategory='',wantedMember='';
   async function mount(route,reviewMember,reviewScorecard=false,badgeSlug=''){
+    rankStream.stop();
     page=route;
     if(!['ranking','badges','winners','achievements'].includes(page))return;
     const main=$(page==='achievements'?'#personal-badges':'#hub-body');
@@ -357,8 +422,10 @@ const tnxCommunity=(()=>{
       showPersonal(main,badgeSlug);
       return;
     }
-    const next=await load();
+    if(page==='ranking')rankStream.start(newScores,showStatus);
+    let next=await load();
     if(!main.isConnected||page!==route)return;
+    if(page==='ranking'&&!next)next={members:Object.create(null),boards:{points:[],watchtime:[]},badges:[],winners:[]};
     useDirectory(next);
     main.setAttribute('aria-busy','false');
     if(!data){main.innerHTML=unavailable();return}
