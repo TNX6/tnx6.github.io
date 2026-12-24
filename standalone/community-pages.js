@@ -440,5 +440,10 @@ const tnxCommunity=(()=>{
     controls();
     if(hub==='board')$('#hub-body [aria-pressed="true"]')?.focus({preventScroll:true});
   });
-  return {view,mount};
+  async function seller(login){
+    const next=await load(),id=String(login).toLowerCase();
+    if(!next?.members||!Object.hasOwn(next.members,id))return inform('بطاقة العضو غير متاحة حاليًا.');
+    useDirectory(next);memberDetail(id);
+  }
+  return {view,mount,seller};
 })();

@@ -40,17 +40,11 @@ const tnxInventory=(()=>{
       ${outcomes.map(([n,label])=>`<div><bdi dir="ltr">${n}</bdi><bdi>${label}</bdi></div>`).join('')}</details>`;
   }
 
- function controls(i){
-   const k=i.itemKey,b=stock(k),give=i.canGift&&b.canGift!==false,instant=i.canSell&&b.canSell!==false;
-   if(!available(k))return `<p class="pack-none">${icon('lock')}الكمية كلها محجوزة</p>`;
-   const main=`<a class="btn primary" href="${twitchUrl}" target="_blank" rel="noopener noreferrer">${icon('brand-twitch')}استخدم من إكستنشن تويتش</a>`;
-   const btn=(act,label,symbol)=>`<button type="button" data-act="${act}" data-key="${k}">${icon(symbol)}${label}</button>`;
-   return `<div class="pack-actions">${main}<div class="pack-secondary">${give?btn('gift','إهداء','gift'):''}${i.canTrade?btn('trade','مقايضة','repeat'):''}${instant?btn('sell','بيع','coins'):''}</div></div>`;
- }
+ function controls(i){return tnxCommerce.controls(i,stock(i.itemKey))}
   function detail(i,sheet){
     if(!i)return '';
     const k=i.itemKey,b=stock(k),held=b.reservedQuantity;
-    const sellable=i.canSell&&b.canSell!==false;
+    const sellable=session.liveBag&&b.canSell&&b.sellPrice>0;
     const kind=i.group==='صناديق'?'صناديق':i.group==='تطوير'?'تطوير':'تفاعل البث';
     return `<article class="pack-detail" data-piece="${k}" data-tone="${i.tone}">
       <div class="piece-stage"><span class="piece-category">${icon(i.group==='صناديق'?'stack-2':i.group==='تطوير'?'sparkles':'bolt')}${kind}</span>
@@ -62,7 +56,7 @@ const tnxInventory=(()=>{
         ${held||sellable?`<dl class="piece-counts">
           ${held?`<div><dt>الكمية</dt><dd>${b.totalQuantity}</dd></div>`:''}
           <div><dt>${held?'المتاح':'الكمية المتاحة'}</dt><dd>${available(k)}</dd></div>
-          ${held?`<div class="piece-held"><dt>المحجوز</dt><dd>${held}</dd></div>`:`<div><dt>سعر بيع الحبة</dt><dd class="piece-price"><img src="assets/items/reward-points.webp" alt="نقطة"><bdi dir="ltr">${amount(i.sellPrice)}</bdi></dd></div>`}
+          ${held?`<div class="piece-held"><dt>المحجوز</dt><dd>${held}</dd></div>`:`<div><dt>سعر بيع الحبة</dt><dd class="piece-price"><img src="assets/items/reward-points.webp" alt="نقطة"><bdi dir="ltr">${amount(b.sellPrice)}</bdi></dd></div>`}
         </dl>`:''}
         ${extras(i)}${controls(i)}
       </div></article>`;

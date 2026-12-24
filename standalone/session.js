@@ -9,7 +9,7 @@ function picture(value){
 async function accountAPI(path,options={}){
  const r=await fetch(endpoint+path,{credentials:'include',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(11000),...options});
  const data=await r.json().catch(()=>null);
- if(!r.ok||data?.ok!==true)throw Object.assign(new Error('request unavailable'),{status:r.status,reason:data?.error});
+ if(!r.ok||data?.ok!==true)throw Object.assign(new Error('request unavailable'),{status:r.status,reason:data?.code||data?.error});
  return data;
 }
 const writeAccount=(path,payload)=>accountAPI(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -24,7 +24,7 @@ async function identify(){
  if(!user||user.twitchId!==session.account?.id){
    ++profileAttempt;profileQuery=null;
    session.unread=0;
-   Object.assign(session,{ready:false,account:null,items:[],mail:[],badges:[],hasStats:false,points:null,streak:{count:null},box:null,available:false});
+   Object.assign(session,{ready:false,liveBag:false,account:null,items:[],mail:[],badges:[],hasStats:false,points:null,streak:{count:null},box:null,available:false});
  }
  isMember=!!user;
  if(!user)return;
@@ -48,11 +48,12 @@ async function loadAccount(force=false){
   if(String(r.user?.twitchId||'')!==account.id)throw Error('profile mismatch');
   return r;
  };
- const result=Promise.allSettled([read('inventory'),read('stats'),read('economy'),accountAPI('/api/me/mailbox'),directory()]).then(values=>{
+ const result=Promise.allSettled([read('inventory'),read('stats'),read('economy'),accountAPI('/api/me/mailbox'),directory(),tnxCommerce.get('/me')]).then(values=>{
   if(!session.account||account.id!==session.account.id||attempt!==profileAttempt)return;
-  const [bag,summary,economy,mail,community]=values.map(v=>v.value);
-  const stats=summary?.stats,person=community?.members?.[account.handle],list=bag?.items;
-  const points=economy?.economy?.points??stats?.points;
+  const [bag,summary,economy,mail,community,snapshot]=values.map(v=>v.value);
+  const stats=summary?.stats,person=community?.members?.[account.handle],list=Array.isArray(snapshot?.items)?snapshot.items:bag?.items;
+  session.liveBag=Array.isArray(snapshot?.items);
+  const points=snapshot?.points??economy?.economy?.points??stats?.points;
   session.points=points!=null&&Number.isSafeInteger(+points)?+points:null;
   session.box=mail;session.mail=Array.isArray(mail?.messages)?mail.messages:[];
   session.badges=person?.earned??[];
@@ -68,12 +69,13 @@ async function loadAccount(force=false){
   let level=1;
   while(level<250&&xp>=required(level)){xp-=required(level);level++}
   session.progression={level,currentLevelXp:xp,nextLevelXp:required(level)};
+  if(snapshot?.progression?.nextLevelXp)session.progression=snapshot.progression;
   session.available=Array.isArray(list);
   session.items=(list||[]).map(it=>{
     const entry=catalog.find(c=>c.itemKey===it.itemKey)||catalog.find(c=>c.name===(it.name||it.itemName));
     const held=nonnegative(it.reservedQuantity),total=nonnegative(it.totalQuantity??it.quantity);
     return {itemKey:entry?.itemKey||'',name:String(it.name||it.itemName||entry?.name||'غرض'),totalQuantity:total,reservedQuantity:held,
-      availableQuantity:Math.min(Math.max(0,total-held),nonnegative(it.availableQuantity??(total-held))),canGift:it.canGift,canSell:it.canSell};
+      availableQuantity:Math.min(Math.max(0,total-held),nonnegative(it.availableQuantity??(total-held))),canGift:bag?.items?.find(x=>x.itemKey===it.itemKey)?.canGift??it.canGift,canSell:it.canSell,sellPrice:it.sellPrice,canTrade:it.canTrade,canUse:it.canUse};
   }).filter(i=>i.totalQuantity);
   session.banner=economy?.user?.customBanner??bag?.user?.customBanner;
   session.ready=true;
@@ -108,7 +110,7 @@ function mailboxContents(id){
 }
 function profileContent(tab,id){
  if(tab==='mail')return mailboxContents(id);
- if(tab==='trades')return `<div class="real-panel"><h2>المقايضات</h2><p>راجع العروض وأرسل مقايضاتك من إكستنشن تنكس بحساب تويتش نفسه.</p>${outside(twitchUrl,icon('repeat')+'افتح تويتش','btn primary')}</div>`;
+ if(tab==='trades'||tab==='crafting')return tnxCommerce.panel();
  if(tab==='achievements')return session.hasStats?'<div id="personal-badges" aria-live="polite"></div>':emptyPanel('تعذّر تحميل البادجات.',true);
  if(tab==='streak')return session.hasStats?streakView():emptyPanel('تعذّر تحميل الستريك.',true);
  if(!session.available)return emptyPanel('تعذّر تحميل محتويات الحقيبة.',true);

@@ -35,6 +35,8 @@ async function navigate(){
  const selectedArt=artworks.find(a=>a.id===requested);
  const date=scheduleSelection(requested);
  const shortcut=requested;
+ if(['market-mine','market-bids','market-bought'].includes(requested)||requested.startsWith('listing-'))requested='market';
+ if(requested==='sent'||requested.startsWith('trade-'))requested='trades';
  if(['settings','capacity','chat'].includes(requested))requested='profile-v2';
  if(requested==='events'||date)requested='schedule';
  if(requested==='profile')requested='profile-v2';
@@ -47,6 +49,7 @@ async function navigate(){
  if(popup.open)popup.close(); if(artDialog.open)artDialog.close();
  closeMenus();filter='الكل';visibleHero=false;observer.disconnect();stopRoom();showcase.unmount();
  const accountPage=memberPages.includes(requested)||requested==='manage-events';
+ if(requested==='market'){await firstIdentity;if(turn!==revision)return}
  if(accountPage){
    if(sessionPending||!session.ready)content.innerHTML=loadingCard();
    await firstIdentity;
@@ -63,7 +66,7 @@ async function navigate(){
    'manage-events':()=>'<div class="wrap page event-management" id="event-manager" aria-busy="true">نتحقق من الحساب…</div>',
    gallery:galleryView,items:itemView,ranking:tnxCommunity.view,badges:tnxCommunity.view,winners:tnxCommunity.view,
    links:linksView,challenges:()=>`<div class="wrap page">${pageHeading(headings.challenges)}<div id="community-challenges">نحمّل التحديات…</div></div>`,
-   market:()=>`<div class="wrap page">${pageHeading('سوق الأعضاء')}<div class="real-panel">عرض الأغراض والشراء من السوق متوقفان مؤقتًا. <a class="text-link" href="#profile-v2">حقيبتي</a></div></div>`,
+   market:tnxCommerce.marketView,
    more:tnxApp.more,alerts:()=>'<div class="wrap page app-alerts"><h1>التنبيهات</h1><button class="btn primary" data-act="push">تنبيهات البث</button></div>'
  };
  const member=memberPages.includes(requested);
@@ -109,6 +112,7 @@ async function navigate(){
      const chat=$('#live-chat');chat.shadowRoot.querySelector('details').open=true;chat.scrollIntoView({block:'center'});
    }
  }
+ tnxCommerce.mount(requested,shortcut);
  if(selectedArt)viewer.open(displayedArt,selectedArt);
 }
 function settings(){
@@ -147,8 +151,10 @@ async function notifications(){
  if(!isMember)return openBell();
  if(!session.ready||Date.now()-session.loaded>30000)await loadAccount();
  updateAccount();
+ await tnxCommerce.loadNotices();
+ tnxCommerce.markRead();
  const items=session.mail.filter(m=>!m.read||giftPending(m)).slice(0,8);
- modal(`<h2 id="dialog-title">الإشعارات</h2><div class="action-list">${items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('')||'<p>'+(session.box?'ما عندك إشعارات جديدة.':'تعذّر تحميل البريد.')+'</p>'}
+ modal(`<h2 id="dialog-title">الإشعارات</h2><div class="action-list">${tnxCommerce.notices()}${items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('')||(tnxCommerce.notices()?'':'<p>'+(session.box?'ما عندك إشعارات جديدة.':'تعذّر تحميل البريد.')+'</p>')}
   <a href="#mail">${icon('mail')}البريد</a><button data-act="push">${icon('bell')}تنبيهات البث</button></div>`,'account-settings')
 }
 async function openBell(){
@@ -238,8 +244,7 @@ document.addEventListener('click',async e=>{
  if(!isMember)return;
  if(a==='prefs')settings();
  if(a==='capacity')capacityDialog();
- if(a==='trade')extensionDetail();
- if(a==='sell'||a==='gift')composeOperation(b.dataset.key,a==='gift');
+ if(a==='gift')composeOperation(b.dataset.key,true);
  if(a==='gift-action')confirmGift(b.dataset.mode);
  if(a==='banner')bannerForm();
  if(a==='logout'){

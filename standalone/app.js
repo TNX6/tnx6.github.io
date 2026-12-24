@@ -46,7 +46,7 @@ const tnxApp=(()=>{
         ${row('#badges','award','البادجات')}
         ${row('#winners','confetti','الفائزون')}
         ${row('#items','backpack','دليل الأغراض')}
-        ${typeof marketTrial!=='undefined'&&marketTrial&&isMember?row('#market','coins','سوق الأعضاء'):''}
+        ${row('#market','coins','سوق الأعضاء')}
         ${row('#alerts','bell','إعدادات التنبيهات')}
       </div>
       <h2>روابط تنكس</h2>

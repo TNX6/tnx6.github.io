@@ -1,0 +1,494 @@
+// The browser renders receipts. All holds, balances, permissions and outcomes
+// come from the same canonical application as the Twitch extension.
+const tnxCommerce=(()=>{
+ const e=escapeText,n=readableNumber,uuid=()=>crypto.randomUUID();
+ const find=k=>catalog.find(i=>i.itemKey===k||i.name===k);
+ const stock=k=>session.items.find(x=>x.itemKey===k);
+ const available=k=>stock(k)?.availableQuantity||0;
+ const money=v=>v==null?'—':`<bdi class="cx-money" dir="ltr">${n(v)} <img src="assets/items/reward-points.webp" alt="نقطة"></bdi>`;
+ const art=(k,cls='')=>find(k)?`<img class="cx-art ${cls}" src="assets/items/item-${find(k).art}.webp" alt="">`:'';
+ const link=(hash,t,kind='')=>`<a href="#${e(hash)}" class="cx-btn ${kind}">${t}</a>`;
+ const btn=(a,k,t,c='',disabled=false)=>`<button type="button" class="cx-btn ${c}" data-cx="${a}" data-ref="${e(k)}" ${disabled?'disabled':''}>${t}</button>`;
+ const field=(label,key,opts)=>`<label>${label}<input name="${key}" required autocomplete="off" ${opts}></label>`;
+ const number=(label,key,min,max,value='')=>field(label,key,`type="number" dir="ltr" inputmode="numeric" min="${min}" max="${max}" step="1" value="${value}"`);
+ const choice=(name,label,rows)=>`<label>${label}<select name="${name}">${rows.map(([v,t])=>`<option value="${e(v)}">${e(t)}</option>`).join('')}</select></label>`;
+ const row=(a,b)=>`<div class="cx-row"><span>${a}</span><strong>${b}</strong></div>`;
+ const date=v=>new Date(v).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ const name=(k,q=1)=>`${e(find(k)?.name||k)} <small dir="ltr">×${n(q)}</small>`;
+ const item=(k,q,more='')=>`<div class="cx-piece" data-color="${find(k)?.tone||'amber'}">${art(k)}<div><strong>${name(k,q)}</strong>${more}</div></div>`;
+ const box=(s,actions='')=>`<article class="cx-box">${s}${actions?`<div class="cx-actions">${actions}</div>`:''}</article>`;
+ const empty=s=>`<div class="cx-empty">${s}</div>`;
+ const panel=()=>`<section id="cx-panel" class="cx" aria-busy="true">${empty('جاري تحديث البيانات…')}</section>`;
+ const marketView=()=>`<div class="wrap page cx-market">${pageHeading('سوق الأعضاء')}${panel()}</div>`;
+ const get=async path=>(await accountAPI('/api/me/site'+path)).result;
+ const post=async(path,payload,user)=>(await accountAPI('/api/me/site'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Request-ID':'tnx6-user:'+user},body:JSON.stringify(payload),signal:AbortSignal.timeout(22000)})).result;
+ let market,trades,craft,identity,section,view,detail,epoch=0,reading=0,working=false,seq=0,search='',affordable=false,sort='new',watch=null;
+ const lot=id=>market?.lots.find(x=>x.id===id),bid=id=>market?.bids.find(x=>x.id===id),trade=id=>trades?.find(x=>x.id===id);
+ const turn=b=>b.state==='open'&&(b.own?b.turn==='buyer':b.turn==='seller');
+ const visible=l=>l?.state==='active'&&l.expires>market.now;
+ const label={active:'معروض',sold:'تم البيع',releasing:'جاري فك الحجز',expired:'انتهت المدة',cancelled:'ملغي',completed:'مقبول',rejected:'مرفوض',accepted:'تم الاتفاق',withdrawn:'مسحوب',closed:'انتهى التفاوض',pending:'بانتظار الرد',accepting:'جاري التحقق'};
+ const state=s=>`<small class="cx-status" data-state="${e(s)}">${label[s]||'جاري التحديث'}</small>`;
+ const balance=()=>isMember?`<span class="cx-balance">رصيدي ${money(session.points)}</span>`:link('profile-v2','دخول بتويتش','gold');
+ function tabs(rows){return `<nav class="cx-tabs">${rows.map(([hash,t])=>link(hash,t,view===hash?'selected':'')).join('')}</nav>`}
+ function controls(i,b){
+  const k=i.itemKey;
+  if(!b.availableQuantity)return `<p class="pack-none">${icon('lock')}الكمية كلها محجوزة</p>`;
+  const secondary=(a,t,ic)=>btn(a,k,icon(ic)+t);
+  return `<div class="pack-actions cx"><div class="cx-actions">
+    ${btn('use',k,i.group==='صناديق'?'فتح الصندوق':k==='resource.reputation'?'تحويل إلى XP':'استخدام','gold',!b.canUse||!session.liveBag)}
+    ${btn('preview',k,icon('sparkles')+'معاينة التأثير')}</div>
+    ${!session.liveBag?btn('refresh','','تحديث صلاحيات الحقيبة'):!b.canUse?'<small>الاستخدام غير متاح الآن. راح يتفعّل تلقائيًا عند الجاهزية.</small>':''}
+    <div class="pack-secondary">${i.canGift&&b.canGift!==false?`<button type="button" data-act="gift" data-key="${k}">${icon('gift')}إهداء</button>`:''}
+    ${session.liveBag&&b.canTrade?secondary('trade', 'مقايضة','repeat'):''}${session.liveBag&&(b.canTrade||b.canSell)?secondary('sell','بيع','coins'):''}</div></div>`;
+ }
+ const seller=l=>`<button type="button" class="cx-person" data-cx="member" data-ref="${e(l.login)}">${picture(l.picture)?`<img alt="" src="${e(picture(l.picture))}">`:`<b>${e(Array.from(l.seller)[0]||'؟')}</b>`} <bdi>${e(l.seller)}</bdi></button>`;
+ function listing(l){
+  const open=visible(l),mine=l.mine,related=market.bids.filter(b=>b.lotId===l.id&&b.state==='open');
+  const actions=!open||mine?btn('details',l.id,'تفاصيل العرض'):!isMember?link('profile-v2','سجّل الدخول للشراء','gold'):
+   btn('buy',l.id,'شراء','gold')+(related.length?link('market-bids','تفاوضي'):btn('offer',l.id,'تفاوض'));
+  return box(`<div class="cx-row">${seller(l)}${state(l.state)}</div>${item(l.itemKey,l.qty,`<div>${money(l.paid??l.price)}</div>`)}
+   <small>${open?'ينتهي '+date(l.expires):l.buyer?'اشتراه '+e(l.buyer):date(l.changed)}</small>`,actions);
+ }
+ function negotiation(b){
+  const l=lot(b.lotId);
+  if(!l)return '';
+  return box(`<div class="cx-row"><bdi>${e(b.own?l.seller:b.bidder)}</bdi>${visible(l)&&b.state==='open'?`<small class="cx-status">${turn(b)?'بانتظار ردّك':'بانتظار الطرف الثاني'}</small>`:state(b.state)}</div>
+   ${item(l.itemKey,l.qty)}${row('السعر الأصلي',money(l.price))}${row('آخر عرض',money(b.amount))}`,
+   !visible(l)||b.state!=='open'?btn('details',l.id,'تفاصيل العرض'):turn(b)?btn('accept',b.id,'قبول','gold')+btn('counter',b.id,'سعر آخر')+btn('reject',b.id,'رفض'):btn('withdraw',b.id,'سحب العرض'));
+ }
+ function listHTML(){
+  if(view==='market-bids')return market.bids.map(negotiation).join('')||empty('ما عندك مفاوضات حاليًا.');
+  let rows=market.lots.filter(l=>view==='market-mine'?l.mine:view==='market-bought'?l.bought:visible(l));
+  if(view==='market')rows=rows.filter(l=>(!affordable||!l.mine&&l.price<=session.points)&&[l.seller,l.login,find(l.itemKey)?.name].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
+   .sort((a,b)=>sort==='price'?a.price-b.price:sort==='time'?a.expires-b.expires:b.created-a.created);
+  return rows.map(listing).join('')||empty(search||affordable?'ما فيه عروض تطابق بحثك.':view==='market-mine'?'اعرض غرض من حقيبتك عن طريق «بيع» ثم «عرض في السوق».':'ما فيه عروض هنا حاليًا.');
+ }
+ function marketHTML(){
+  const count=market.bids.filter(turn).length;
+  return `<div class="cx-head">${tabs([['market','العروض'],...(isMember?[['market-mine','عروضي'],['market-bids','التفاوض'+(count?' · '+count:'')],['market-bought','مشترياتي']]:[])])}${balance()}</div>
+   <div class="cx-tools">${view==='market'?`<input type="search" id="cx-search" placeholder="ابحث عن غرض أو بائع" aria-label="البحث في العروض" value="${e(search)}">
+   <select id="cx-sort" aria-label="ترتيب العروض">${[['new','الأحدث'],['price','الأقل سعرًا'],['time','تنتهي قريبًا']].map(([s,t])=>`<option value="${s}" ${s===sort?'selected':''}>${t}</option>`).join('')}</select>
+   ${isMember?btn('filter','',icon('filter')+'ضمن رصيدي',affordable?'selected':''):''}`:''}${isMember?btn('list','','عرض غرض','gold'):''}</div><div class="cx-grid" id="cx-lots">${listHTML()}</div>`;
+ }
+ function showLot(l){
+  if(!l)return note('العرض غير متاح','يمكن انباع أو انتهت مدته أو ألغاه البائع.');
+  const bids=market.bids.filter(b=>b.lotId===l.id&&b.state==='open');
+  sheet('تفاصيل العرض',`${row(seller(l),state(l.state))}${item(l.itemKey,l.qty)}
+   ${row(l.paid?'سعر البيع':'سعر العرض',money(l.paid??l.price))}${l.buyer?row('المشتري',e(l.buyer)):''}
+   ${l.mine?row('رسوم العرض',money(l.fee)):''}${row(visible(l)?'ينتهي':'آخر تحديث',date(visible(l)?l.expires:l.changed))}
+   <div class="cx-actions">${visible(l)?(l.mine?btn('cancel',l.id,'إلغاء العرض'):isMember?btn('buy',l.id,'شراء','gold'):'')+(bids.length?link('market-bids','التفاوض'):''):
+   (l.mine&&['expired','cancelled'].includes(l.state)?`<p>انفك الحجز عن الكمية. المتاح الآن ${available(l.itemKey)}</p>${!l.relisted?btn('relist',l.id,'إعادة العرض','gold',!available(l.itemKey)):''}`:'')+link('profile-v2','الحقيبة')}</div>`);
+  if(visible(l))watch={lot:l.id};
+ }
+ function direction(t){return t.direction==='incoming'}
+ const pointsOrItem=t=>t.offerMode==='points'?money(t.wantedPoints):t.offerMode==='gift'?'هدية':name(t.wantedName,t.wantedQuantity);
+ function exchange(t){
+  const incoming=direction(t),a=item(t.offeredName,t.offeredQuantity),b=t.offerMode==='item'?item(t.wantedName,t.wantedQuantity):pointsOrItem(t);
+  return `<div class="cx-swap"><div><small>بتستلم</small>${incoming?a:b}</div>${icon('repeat')}<div><small>بتعطي</small>${incoming?b:a}</div></div>`;
+ }
+ function tradeHTML(){
+  const incoming=view!=='sent',rows=trades.filter(t=>direction(t)===incoming);
+  return `<div class="cx-head">${tabs([['trades','الواردة'],['sent','المرسلة']])}${btn('selectTrade','','مقايضة جديدة','gold')}</div>
+   <div class="cx-grid">${rows.map(t=>box(`<div class="cx-row"><strong>${incoming?'من':'إلى'} <bdi>${e(t.otherDisplayName)}</bdi></strong>${state(t.status)}</div>${exchange(t)}`,btn('viewTrade',t.id,t.status==='pending'?'مراجعة العرض':'التفاصيل',t.status==='pending'?'gold':''))).join('')||empty(incoming?'ما وصلتك عروض مقايضة.':'ما أرسلت عروض مقايضة بعد.')}</div>`;
+ }
+ function showTrade(t){
+  if(!t)return note('العرض غير متاح','راجع آخر المقايضات.');
+  sheet('عرض مقايضة',`${row(e(t.otherDisplayName),state(t.status))}${exchange(t)}
+    ${t.status==='pending'?row('ينتهي',date(t.expiresAt))+`<div class="cx-actions">${direction(t)?btn('take',t.id,'قبول العرض','gold')+btn('decline',t.id,'رفض'):btn('revoke',t.id,'إلغاء المقايضة')}</div>`:''}`);
+  if(t.status==='pending')watch={trade:t.id};
+ }
+ function ingredients(r){return r.ingredients.map(g=>row(`${art(g.itemKey)}${e(g.name)}`,`<bdi dir="ltr" class="${g.have<g.need?'cx-low':''}">${n(g.have)} / ${n(g.need)}</bdi>`)).join('')}
+ function craftHTML(){
+  const j=craft.activeJob;
+  return `<div class="cx-head"><h2>وصفات الكرافت</h2><small>المتاح / المطلوب</small></div>
+   ${j?box(item(j.itemKey,j.quantity),btn('claim',j.jobId,'استلام','gold',j.status!=='ready')):''}
+   <div class="cx-grid">${craft.recipes.map(r=>box(item(r.itemKey,r.quantity)+ingredients(r),btn('craft',r.recipeKey,r.canCraft?'كرافت':({ingredients:'المواد ما تكفي',output_limit:'وصلت حد الحقيبة',active_job:'عندك كرافت قيد التنفيذ'}[r.reason]||'غير متاح'),'gold',!r.canCraft))).join('')}</div>
+   ${craft.history?.length?`<details><summary>آخر عمليات الكرافت</summary>${craft.history.map(h=>row(e(h.name||find(h.itemKey)?.name||'وصفة'),date(h.completedAt))).join('')}</details>`:''}`;
+ }
+
+ function sheet(title,body){
+  watch=null;++seq;
+  modal(`<div class="cx"><h2 id="dialog-title">${title}</h2>${body}</div>`,'cx-modal');
+  popup.scrollTop=0;
+ }
+ function note(title,text,extra=''){sheet(title,`<p role="status">${e(text)}</p>${extra}<button type="button" class="btn secondary full" data-action="close">إغلاق</button>`)}
+ function form(title,html,action,submit,observer=null){
+  sheet(title,`<form id="cx-f">${html}<small role="alert"></small><div class="cx-actions"><button type="submit" class="cx-btn gold">${action}</button><button type="button" class="cx-btn" data-action="close">رجوع</button></div></form>`);
+  watch=observer;
+  const f=$('#cx-f');
+  f.onsubmit=ev=>{ev.preventDefault();if(!working&&!f.querySelector('[type=submit]').disabled)submit(Object.fromEntries(new FormData(f)),f)};
+  return f;
+ }
+ function confirm(title,body,action,path,payload,done,observer,after){
+  form(title,body,action,()=>send(path,payload,done,after),observer);
+ }
+ function invalid(code){
+  if(code==='SESSION_CHANGED'||code==='SIGN_IN')return 'تغيّر حساب تويتش. حدّث الصفحة قبل المتابعة.';
+  if(/MODERATION_UNAVAILABLE/.test(code))return 'تعذّر التحقق من صلاحية الحساب في تويتش. حاول لاحقًا.';
+  if(/RESTRICTED/.test(code))return 'حسابك مقيّد حاليًا في شات القناة.';
+  if(/POINTS|BALANCE/.test(code))return 'رصيد النقاط المتاح ما يكفي.';
+  if(/INSUFFICIENT|STOCK|INGREDIENT|HOLD_CHANGED/.test(code))return 'تغيّرت الكمية المتاحة. راجع الحقيبة.';
+  if(/LOT_CLOSED|TRADE_NOT_AVAILABLE/.test(code))return 'العرض انتهى أو تغيّرت حالته. راجع التفاصيل.';
+  if(/PRICE_CHANGED|REFRESH_REQUIRED|FEE_CHANGED|NOT_YOUR/.test(code))return 'تغيّرت تفاصيل العرض. راجع السعر والحالة قبل التأكيد.';
+  if(/LIMIT/.test(code))return 'وصلت للحد المسموح لهذه العملية.';
+  if(/INELIGIBLE|INVALID|RECIPIENT/.test(code))return 'تأكد من البيانات وتوفّر الغرض عند الطرفين.';
+  if(/UNAVAILABLE|NOT_READY|OFFLINE|DISABLED/.test(code))return 'الخدمة غير جاهزة حاليًا. راجع الحقيبة بعد قليل.';
+  return 'ما وصلنا تأكيد نهائي. راجع حالة العملية قبل إرسال طلب جديد.';
+ }
+ const receiptKey=()=> 'tnx6.receipt.'+session.account?.id;
+ function storedTime(){try{return Number(localStorage.getItem('tnx6.market.read.'+identity))||0}catch{return 0}}
+ function markRead(){
+  if(market&&identity)try{localStorage.setItem('tnx6.market.read.'+identity,String(market.now))}catch{}
+  updateAccount();
+ }
+ function pending(){
+  if(!isMember||identity!==session.account?.id)return false;
+  const cutoff=storedTime();
+  return !!(trades?.some(t=>direction(t)&&t.status==='pending')||market?.bids.some(turn)||
+    market?.lots.some(l=>l.mine&&['expired','sold'].includes(l.state)&&!l.relisted&&l.changed>cutoff&&l.changed>market.now-7*86400000));
+ }
+ function remember(v){try{if(v)sessionStorage.setItem(receiptKey(),JSON.stringify(v));else sessionStorage.removeItem(receiptKey())}catch{}}
+ function saved(){try{return JSON.parse(sessionStorage.getItem(receiptKey()))}catch{return null}}
+ async function status(r){
+  if(!['sale','use','start'].includes(r.kind)||!/^[\da-f-]{36}$/.test(r.id))return;
+  return get((r.kind==='start'?'/crafting':'/inventory')+'/status?kind='+r.kind+'&id='+r.id);
+ }
+ async function receipt(r,result,token){
+  for(let i=0;i<5&&(!result||['pending','not_found'].includes(result.status));i++){
+   if(i){await new Promise(resolve=>setTimeout(resolve,1700))}
+   if(token!==seq||!popup.open)return;
+   result=await status(r).catch(()=>result);
+  }
+  if(token!==seq||!popup.open)return;
+  if(result?.status==='not_found'&&r.created&&Date.now()-r.created>120000){
+   remember(null);
+   return note('ما لقينا إيصال للطلب','راجع رصيدك وحقيبتك قبل المحاولة مرة ثانية.');
+  }
+  if(!result||!['completed','confirmed','failed'].includes(result.status)){
+   return note('بانتظار التأكيد','نراجع نفس الطلب بدون تكرار الخصم.',btn('receipt','','تحقق من النتيجة','gold'));
+  }
+  remember(null);
+  if(result.status==='failed')return note('ما اكتملت العملية',result.resultText||'راجع الكمية المتاحة في الحقيبة.');
+  const reward=result.reward;
+  note(r.kind==='sale'?'تم البيع':r.kind==='start'?'تم الكرافت':'تم الاستخدام',result.resultText|| (r.kind==='sale'?'انضافت النقاط إلى رصيدك.':r.kind==='start'?'تحدّثت الحقيبة.':'تحدثت حالة الغرض.'),
+    `<div class="cx-result">${r.kind==='sale'?money(result.sellTotal):reward?item(reward.itemKey||reward.name,reward.quantity):art(result.itemKey||r.itemKey)}</div>`);
+ }
+ async function send(path,payload,done,after){
+  if(working||!isMember)return;
+  const kind=path.split('/').pop(),user=session.account.id;
+  const tracked=['/inventory/sale','/inventory/use','/crafting/start'].includes(path);
+  if(tracked&&saved())return checkReceipt();
+  const rec=tracked?{kind,id:payload.clientRequestId,itemKey:payload.itemKey,created:Date.now()}:null;
+  if(rec)remember(rec);
+  working=true;reading=0;
+  sheet('جاري التأكيد',`<div role="status" class="cx-processing">${art(payload.itemKey)}<p>نتحقق من العملية…</p></div>`);
+  const token=seq;
+  try{
+   const result=await post(path,payload,user);
+   if(session.account?.id!==user)return;
+   if(tracked){await receipt(rec,result,token)}
+   else if(token===seq&&popup.open){
+    if(result?.status==='accepting')note('جاري قبول المقايضة','تقدر تتابع النتيجة من المقايضات.');
+    else if(after){popup.close();if(location.hash!=='#'+after)location.hash=after;inform(done)}
+    else note(done,'تحدّثت حالة العرض.');
+   }
+  }catch(err){
+   if(session.account?.id!==user)return;
+   if(rec&&(!err.status||/UNCONFIRMED/.test(err.reason)||err.status>=500&&!err.reason))await receipt(rec,null,token);
+   else{
+    if(rec)remember(null);
+    if(token===seq&&popup.open)note('تعذّر التأكيد',invalid(err.reason));
+   }
+  }finally{
+   working=false;session.loaded=0;
+   await refresh(true);
+  }
+ }
+ async function checkReceipt(){
+  const rec=saved();if(!rec||working)return;
+  working=true;
+  try{sheet('متابعة الطلب','<p role="status">جاري التحقق…</p>');await receipt(rec,null,seq)}
+  finally{working=false;await refresh(true)}
+ }
+ function selectItem(what){
+  const choices=session.items.filter(i=>i.canTrade&&i.availableQuantity>0&&find(i.itemKey));
+  sheet(what==='trade'?'اختر غرض للمقايضة':'عرض غرض في السوق',`<div class="cx-picker">${choices.map(i=>btn(what,i.itemKey,item(i.itemKey,i.availableQuantity))).join('')||empty('ما عندك أغراض متاحة للتبادل.')}</div>`);
+ }
+ function sell(k){
+  const b=stock(k);
+  sheet('بيع الغرض',item(k,b.availableQuantity)+`<div class="cx-picker">
+   ${b.canSell?btn('instant',k,`بيع مباشر ${money(b.sellPrice)} للحبة`):''}
+   ${b.canTrade?btn('publish',k,'عرض في السوق '+icon('coins'),'gold'):''}</div>`);
+ }
+ function instant(k){
+  const b=stock(k);if(!b?.canSell)return;
+  const f=form('بيع مباشر',item(k,1)+row('سعر الحبة',money(b.sellPrice))+number('الكمية','qty',1,Math.min(99,available(k)),1)+'<output></output>','تأكيد البيع',
+   v=>send('/inventory/sale',{clientRequestId:uuid(),itemKey:k,quantity:+v.qty,expectedUnitPrice:b.sellPrice}),{key:k,unit:b.sellPrice});
+  f.oninput=()=>{f.querySelector('output').innerHTML=row('بيوصلك',money(b.sellPrice*+f.elements.qty.value))};f.oninput();
+ }
+ async function publish(k,parent){
+  if(!stock(k)?.canTrade||!available(k))return note('ما فيه كمية متاحة','راجع الكمية في الحقيبة.');
+  if(!market){await refresh(true);if(!market)return note('تعذّر فتح السوق','حاول مرة ثانية.')}
+  const max=Math.min(99,available(k)),q=parent?Math.min(max,parent.qty):1;
+  const price=parent?Math.max(500,Math.round(parent.price*q/parent.qty)):'';
+  const f=form(parent?'إعادة العرض':'عرض في السوق',item(k,q)+
+   (parent&&q!==parent.qty?'<p>ضبطنا الكمية والسعر على المتاح. أقل سعر للعرض 500 نقطة.</p>':'')+
+   `<div class="cx-fields">${number('الكمية','qty',1,max,q)}${number('سعر الكمية كاملة','price',500,50000000,price)}</div>`+
+   choice('hours','مدة العرض',Object.entries(market.fees).map(([h,v])=>[h,h+' ساعات · '+(v?n(v)+' نقطة':'مجانًا')]))+
+   '<output></output><small>تنحجز الكمية في الحقيبة. رسوم النشر تُخصم فورًا ولا تُسترد عند الإلغاء أو انتهاء المدة.</small>','مراجعة العرض',v=>{
+    const fee=market.fees[v.hours];
+    confirm('تأكيد النشر',item(k,+v.qty)+row('سعر العرض',money(+v.price))+row('المدة',v.hours+' ساعة')+row('رسوم النشر',money(fee)),
+     'تأكيد النشر','/market/list',{clientRequestId:uuid(),itemKey:k,qty:+v.qty,price:+v.price,hours:+v.hours,fee,...(parent?{parent:parent.id}:{})},
+     'تم نشر العرض',{key:k,qty:+v.qty,fee},'market-mine');
+   },{key:k,listing:true});
+  f.oninput=()=>{
+   const fee=market.fees[f.elements.hours.value],cap=market.lots.filter(l=>l.mine&&visible(l)).length>=market.limit;
+   f.querySelector('output').innerHTML=row('رسوم النشر',money(fee))+row('رصيدك',money(session.points));
+   f.querySelector('[role=alert]').textContent=cap?'عندك ٣ عروض نشطة.':fee>session.points?'رصيدك ما يكفي للرسوم.':'';
+   f.querySelector('[type=submit]').disabled=cap||fee>session.points;
+  };f.oninput();
+ }
+ function saleDecision(a,l,b){
+  if(!visible(l))return showLot(l);
+  const amount=b?.amount??l.price,terms={lotId:l.id,...(b?{bidId:b.id,revision:b.revision,expectedPrice:b.amount}:a==='buy'?{expectedPrice:l.price}:{})};
+  const observer={lot:l.id,bid:b?.id,rev:b?.revision};
+  const buying=a==='buy'||a==='accept'&&b.own;
+  const summary=row('البائع',seller(l))+item(l.itemKey,l.qty)+row(b?'السعر المتفاوض عليه':'سعر العرض',money(amount));
+  if(a==='offer'||a==='counter'){
+   const f=form(a==='offer'?'تفاوض على السعر':'تقديم سعر آخر',summary+
+    number('سعرك للكمية كاملة','amount',1,Math.min(l.price-1,l.mine?l.price-1:session.points))+
+    '<small>يبقى العرض متاح للشراء بالسعر الأصلي إلى أن يتم الاتفاق. تُخصم النقاط عند إتمام البيع.</small>','مراجعة السعر',v=>{
+      confirm('تأكيد السعر',summary+row('السعر الجديد',money(+v.amount)),'إرسال العرض','/market/'+a,{...terms,amount:+v.amount,...(!b?{clientRequestId:uuid()}:{})},'تم إرسال السعر',observer,'market-bids');
+    },observer);
+   if(b)f.elements.amount.oninput=()=>f.elements.amount.setCustomValidity(+f.elements.amount.value===b.amount?'اختر سعر مختلف.':'');
+   return;
+  }
+  const title={accept:'قبول السعر',buy:'الشراء',cancel:'إلغاء العرض',reject:'رفض السعر',withdraw:'سحب السعر'}[a];
+  const result={accept:'تم البيع بالسعر المتفق عليه',buy:'تم الشراء',cancel:'انفك الحجز ورجع الغرض للحقيبة',reject:'تم رفض السعر',withdraw:'تم سحب السعر'}[a];
+  const low=buying&&(session.points==null||session.points<amount);
+  const total=buying?row('رصيدك الحالي',money(session.points))+row(low?'ينقصك':'بعد الشراء',money(session.points==null?null:Math.abs(session.points-amount))):a==='accept'?row('المشتري',e(b.bidder)):a==='cancel'?'<p>ترجع الكمية للحقيبة وينتهي التفاوض عليها.</p>':'';
+  if(low)return sheet('تأكيد الشراء',summary+total+btn('within','',icon('filter')+'عروض ضمن رصيدي','gold'));
+  confirm('تأكيد '+title,summary+total,'تأكيد '+title,'/market/'+a,terms,result,{...observer,cost:buying?amount:0});
+ }
+
+ function tradeForm(k){
+  const f=form('مقايضة جديدة',item(k,1)+field('اسم حساب تويتش','login','dir="ltr" pattern="[A-Za-z0-9_]{1,25}" maxlength="25" placeholder="username" list="cx-people"')+
+    '<datalist id="cx-people"></datalist>'+number('الكمية اللي بتعطيها','qty',1,Math.min(99,available(k)),1)+
+    choice('mode','وش تبي بالمقابل؟',[['item','غرض'],['points','نقاط']])+'<div class="cx-fields" id="cx-want"></div>','مراجعة المقايضة',v=>{
+     const login=v.login.toLowerCase();
+     if(login===session.account.handle)return f.querySelector('[role=alert]').textContent='اختر حساب شخص آخر.';
+     const points=v.mode==='points';
+     confirm('تأكيد المقايضة',row('إلى',`<bdi>${e(login)}</bdi>`)+row('بتعطي',name(k,+v.qty))+row('بتستلم',points?money(+v.points):name(v.want,+v.count))+'<small>تنحجز الكمية من حقيبتك لين يرد الطرف الثاني أو تلغي العرض أو تنتهي مدته بعد 24 ساعة.</small>',
+      'إرسال المقايضة','/trades/create',{itemKey:k,quantity:+v.qty,clientRequestId:uuid(),recipientLogin:login,offerMode:v.mode,...(points?{wantedPoints:+v.points}:{wantedItemName:find(v.want).name,wantedQuantity:+v.count})},'تم إرسال المقايضة',{key:k,qty:+v.qty},'sent');
+    },{key:k});
+  let timer;
+  const login=f.elements.login;
+  login.oninput=()=>{
+   clearTimeout(timer);
+   const q=login.value.toLowerCase();
+   if(!/^[a-z0-9_]{2,25}$/.test(q))return;
+   timer=setTimeout(async()=>{
+    const names=await get('/trades/recipients?q='+encodeURIComponent(q)).catch(()=>[]);
+    if(f.isConnected&&login.value.toLowerCase()===q)f.querySelector('datalist').innerHTML=names.map(x=>`<option value="${e(x.login)}"></option>`).join('');
+   },350);
+  };
+  f.elements.mode.onchange=()=>{$('#cx-want').innerHTML=f.elements.mode.value==='points'?number('النقاط','points',1,50000000):
+    choice('want','الغرض المطلوب',catalog.filter(i=>i.canTrade&&i.itemKey!==k).map(i=>[i.itemKey,i.name]))+number('الكمية','count',1,99,1)};
+  f.elements.mode.onchange();
+ }
+ function tradeDecision(a,t){
+  if(t?.status!=='pending')return showTrade(t);
+  const [title,path,done]=({take:['قبول المقايضة','accept','تم قبول المقايضة'],decline:['رفض المقايضة','reject','تم رفض المقايضة'],revoke:['إلغاء المقايضة','cancel','تم إلغاء المقايضة وفك الحجز']})[a];
+  confirm('تأكيد '+title,exchange(t)+row('الطرف الثاني',e(t.otherDisplayName)),'تأكيد '+title,'/trades/'+path,
+   {offerId:t.id,...(a==='take'?{expectedMode:t.offerMode,expectedPoints:t.wantedPoints}:{})},done,{trade:t.id});
+ }
+ function use(k){
+  const i=find(k);
+  if(!stock(k)?.canUse)return note('الاستخدام غير متاح','ما تغيّر أي غرض. حدّث الحقيبة بعد شوي.');
+  const action=i.group==='صناديق'?'فتح الصندوق':'تأكيد الاستخدام';
+  const body=item(k,1)+`<p>${e(i.description)}</p>${row('المتاح بعد الاستخدام',available(k)-1)}`+
+   (i.requiresInput?field('العنوان الجديد','title','maxlength="140" pattern=".*\\S.*"'):'')+
+   `<small>يُستهلك غرض واحد من حقيبتك. ${i.group==='تفاعل'?'ينفّذ التأثير الفعلي على القناة.':''}</small>`;
+  form('تأكيد الاستخدام',body,action,v=>send('/inventory/use',{clientRequestId:uuid(),itemKey:k,quantity:1,...(i.requiresInput?{inputText:v.title.trim()}:{})}),{key:k,use:true});
+ }
+ function preview(k){
+  const i=find(k),id=k.split('.')[1];
+  const original='لعب وسوالف مع الشات';
+  const examples={title_disrupt:original,title_custom:original,chat_clear:'رسائل شات تجريبية',hot_potato:'لاعب ١ ← Pass ← لاعب ٢',screen_freeze:'البث مستمر',dice_roll:'١ · ٢ · ٣',courage_coin:'وجه أم كتابة؟',points_steal:'اختيار لاعب…',bet_cancel:'الرهان مفتوح',class_sergeant:'مشاهد',nuke:'البث مباشر',reputation:'خبرة المستوى'};
+  sheet('معاينة التأثير',`<div class="cx-demo" data-demo="${id}">${art(k)}<strong>${e(i.name)}</strong><span role="status">${examples[id]||'فتح الصندوق…'}</span></div>
+    <p>${e(i.description)}</p><small>مثال فقط، ما ينخصم شيء من حقيبتك ولا يتغيّر البث.</small>
+    <div class="cx-actions">${btn('preview',k,'إعادة الحركة')}${stock(k)?.canUse?btn('use',k,'مراجعة الاستخدام','gold'):''}</div>`);
+  const node=$('.cx-demo span'),token=seq;
+  const demo={rare:'صندوق نادر',common:'صندوق',points:'+1,000 نقطة',reputation:k.startsWith('chest.')?'سمعة × 3':'+250 XP',dice_roll:'١٦  ·  +350 نقطة',courage_coin:'+1,000 نقطة',points_steal:'تم اختيار لاعب',bet_cancel:'أُلغي الرهان',class_sergeant:'مشرف مؤقت',nuke:'انتهى البث',chat_clear:'انمسح الشات',title_custom:'عنوان البث الجديد',screen_freeze:'تجمّدت الصورة مؤقتًا',hot_potato:'انتهى الوقت عند اللاعب الثاني'};
+  setTimeout(()=>{
+   if(!node.isConnected||seq!==token)return;
+   if(id==='title_disrupt'){
+    let j=0;const pulse=setInterval(()=>{
+      if(!node.isConnected||seq!==token||++j>10){clearInterval(pulse);return}
+      node.textContent=original.split(' ').map(x=>x.slice(j%x.length)+x.slice(0,j%x.length)).join(' ');
+    },95);
+   }else if(['common','rare'].includes(id)){
+    const reward=id==='rare'?'stream.title_custom':'stream.chat_clear';
+    node.innerHTML=item(reward,1);
+   }else node.textContent=demo[id]||i.name;
+   node.parentNode.classList.add('cx-done');
+  },1150);
+ }
+ function validate(){
+  if(!popup.open||!watch||working)return;
+  const w=watch,b=bid(w.bid),l=lot(w.lot),t=trade(w.trade);
+  if(w.lot&&!visible(l))return note('انتهى العرض',l?.state==='sold'?'انباع الغرض وانتهى التفاوض.':l?.state==='cancelled'?'ألغى البائع العرض.':'العرض ما عاد متاح للشراء أو التفاوض.');
+  if(w.bid&&(!b||b.state!=='open'||w.rev!==b.revision))return note('تغيّر التفاوض','راجع السعر الجديد وحالة العرض.',link('market-bids','مراجعة التفاوض','gold'));
+  if(w.trade&&t?.status!=='pending')return showTrade(t);
+  const f=$('#cx-f');
+  if(!f)return;
+  const x=stock(w.key);
+  if(x&&f.elements.qty)f.elements.qty.max=Math.min(99,x.availableQuantity);
+  const invalidAmount=w.key&&available(w.key)<(w.qty||+f.elements.qty?.value||1);
+  const disabled=invalidAmount||(w.cost||w.fee||0)>session.points||w.unit&&x?.sellPrice!==w.unit||w.use&&!x?.canUse||w.recipe&&!craft?.recipes.some(r=>r.recipeKey===w.recipe&&r.canCraft);
+  if(disabled){
+   f.querySelector('[type=submit]').disabled=true;
+   f.querySelector('[role=alert]').textContent=invalidAmount?'تغيّرت الكمية. المتاح الآن '+available(w.key)+' فقط.':'تغيّرت البيانات، راجع العملية مرة ثانية.';
+   f.dataset.block='1';
+  }else if(f.dataset.block){
+   f.querySelector('[type=submit]').disabled=false;f.querySelector('[role=alert]').textContent='';delete f.dataset.block;
+   if(w.listing)f.oninput();
+  }
+ }
+ function paint(force=false){
+  const el=$('#cx-panel');
+  if(!el)return;
+  const html=section==='market'&&market?marketHTML():section==='trades'&&trades?tradeHTML():section==='crafting'&&craft?craftHTML():'';
+  if(!html)return;
+  if(!force&&el.contains(document.activeElement)&&document.activeElement.matches('input,select')){if($('#cx-lots'))$('#cx-lots').innerHTML=listHTML();return}
+  if(el.last===html&&!force)return;
+  el.last=html;el.innerHTML=html;el.setAttribute('aria-busy','false');
+ }
+ function showSaved(){
+  const target=$('[data-pack]')||$('#cx-panel');
+  $('#cx-saved')?.remove();
+  if(target&&saved())target.insertAdjacentHTML('beforebegin',`<div id="cx-saved" class="cx">${btn('receipt','','متابعة آخر طلب','selected')}</div>`);
+ }
+ function apply(snapshot){
+  if(!snapshot?.items)return;
+  const changed=!session.liveBag||JSON.stringify(session.items.map(({canGift,...i})=>i))!==JSON.stringify(snapshot.items);
+  session.liveBag=true;session.available=true;session.points=snapshot.points;
+  const old=session.items;
+  session.items=snapshot.items.map(i=>({...i,canGift:old.find(o=>o.itemKey===i.itemKey)?.canGift}));
+  if(snapshot.progression?.nextLevelXp){
+   const xp=session.progression=snapshot.progression,track=$('.xp-track');
+   if(track&&Number.isFinite(xp.level)&&Number.isFinite(xp.currentLevelXp)){
+    track.hidden=false;
+    track.querySelector('strong').innerHTML=icon('bolt')+' المستوى '+xp.level;
+    track.querySelector('div bdi').textContent=n(xp.currentLevelXp)+' / '+n(xp.nextLevelXp)+' XP';
+    track.querySelector('progress').value=Math.min(100,100*xp.currentLevelXp/xp.nextLevelXp);
+    track.querySelector('small').innerHTML='باقي <bdi dir="ltr">'+n(Math.max(0,xp.nextLevelXp-xp.currentLevelXp))+' XP</bdi> للمستوى '+(xp.level+1);
+   }
+  }
+  const p=$('[data-profile-points]');if(p)p.textContent=session.points==null?'—':n(session.points);
+  if(changed&&section==='profile-v2'&&$('[data-pack]'))tnxInventory.update();
+ }
+ async function refresh(force=false,all=false){
+  if(working||document.hidden&&!force||reading&&!force)return;
+  const user=session.account?.id||'',now=++epoch;
+  if(user!==identity){identity=user;market=trades=craft=null}
+  reading=now;
+  const wantMarket=all||section==='market'||watch?.lot||watch?.listing||force&&section==='profile-v2';
+  const wantTrades=user&&(all||section==='trades'||watch?.trade);
+  const wantBag=user&&(force||watch?.key||watch?.cost||section==='profile-v2'||section==='market'&&!session.liveBag);
+  try{
+   const [m,t,c,s]=await Promise.allSettled([wantMarket?get('/market'):null,wantTrades?get('/trades'):null,user&&section==='crafting'?get('/crafting'):null,wantBag?get('/me'):null]);
+   if(now!==reading||user!==(session.account?.id||'')||working)return;
+   if(m.value)market=m.value;
+   if(t.value)trades=t.value;
+   if(c.value)craft=c.value;
+   if(s.value)apply(s.value);
+   if(m.value||t.value)updateAccount();
+   const fail=section==='market'?m:section==='trades'?t:section==='crafting'?c:null;
+   const el=$('#cx-panel');
+   if(el&&fail?.status==='rejected'){
+    el.last=null;el.innerHTML=empty('تعذّر تحديث البيانات. '+btn('refresh','','إعادة المحاولة'));el.setAttribute('aria-busy','false');return;
+   }
+   paint();validate();
+   if(force)showSaved();
+   if(detail){
+    const d=detail;detail=null;
+    if(section==='market')showLot(lot(d));
+    if(section==='trades')showTrade(trade(d));
+   }
+  }finally{if(reading===now)reading=0}
+ }
+ function notices(){
+  if(!isMember||identity!==session.account?.id)return '';
+  const incoming=trades?.filter(t=>direction(t)&&t.status==='pending')||[],bids=market?.bids.filter(turn)||[];
+  const entry=(to,s,t)=>`<a href="#${e(to)}">${icon(s)}${t}</a>`;
+  return (incoming.length?entry(incoming.length===1?'trade-'+incoming[0].id:'trades','repeat','عروض مقايضة بانتظارك · '+incoming.length):'')+
+   (bids.length?entry('market-bids','coins','تفاوض بانتظار ردك · '+bids.length):'')+
+   (market?.lots.filter(l=>l.mine&&!l.relisted&&['sold','expired'].includes(l.state)&&market.now-l.changed<7*86400000).slice(0,4).map(l=>entry('listing-'+l.id,'coins',l.state==='sold'?'اشترى '+e(l.buyer||'عضو')+' '+name(l.itemKey,l.qty):'انتهى عرض '+name(l.itemKey,l.qty)+' ورجعت الكمية')).join('')||'');
+ }
+
+ function mount(page,hash){
+  reading=0;section=page;watch=null;view=hash;search='';affordable=false;
+  detail=/^(?:listing|trade)-[\da-f-]{36}$/.test(hash)?hash.slice(hash.indexOf('-')+1):null;
+  if(page==='market'&&(detail||!isMember))view=detail&&isMember?'market-mine':'market';
+  if(page==='trades'&&detail)view='trades';
+  if(['market','trades','crafting'].includes(page))refresh(true);
+  else if(page==='profile-v2')showSaved();
+ }
+ function active(){return ['market','trades','crafting','profile-v2'].includes(section)||!!watch}
+ let tick=0;
+ setInterval(()=>{if(active()&&!document.hidden&&++tick>=(watch?1:section==='profile-v2'?5:3)){tick=0;refresh()}},3000);
+ document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden||!active())return;
+  const previous=session.account?.id;
+  const current=await accountAPI('/api/me').catch(()=>null);
+  if(current&&previous!==current.user?.twitchId)return location.reload();
+  refresh(true);
+ });
+ function pollNotices(){
+  if(isMember&&!document.hidden&&!working&&!reading&&!popup.open)refresh(false,true);
+ }
+ setTimeout(pollNotices,4500);
+ setInterval(pollNotices,90000);
+ popup.addEventListener('close',()=>{if(!popup.open){watch=null;++seq}});
+ document.addEventListener('input',ev=>{
+  if(ev.target.id==='cx-search'){search=ev.target.value;$('#cx-lots').innerHTML=listHTML()}
+  if(ev.target.closest('#cx-f')&&watch)validate();
+ });
+ document.addEventListener('change',ev=>{if(ev.target.id==='cx-sort'){sort=ev.target.value;paint(true)}});
+ document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-cx]');
+  if(!b||working)return;
+  const {cx:a,ref:k}=b.dataset;
+  if(a==='refresh')return refresh(true,true);
+  if(a==='member')return tnxCommunity.seller(k);
+  if(!isMember)return;
+  if(a==='receipt')return checkReceipt();
+  if(a==='preview')return preview(k);
+  if(a==='filter'){affordable=!affordable;return paint(true)}
+  if(a==='within'){popup.close();affordable=true;view='market';search='';return paint(true)}
+  if(a==='list'||a==='selectTrade')return selectItem(a==='list'?'publish':'trade');
+  if(a==='details')return showLot(lot(k));
+  if(a==='viewTrade')return showTrade(trade(k));
+  if(a==='relist'){const l=lot(k);return l&&publish(l.itemKey,l)}
+  if(['buy','offer','cancel'].includes(a))return saleDecision(a,lot(k));
+  if(['accept','counter','withdraw','reject'].includes(a)){
+    const t=bid(k);if(t)return saleDecision(a,lot(t.lotId),t);
+  }
+  if(['take','decline','revoke'].includes(a))return tradeDecision(a,trade(k));
+  if(a==='craft'){
+   const r=craft.recipes.find(x=>x.recipeKey===k);if(!r?.canCraft)return refresh(true);
+   return confirm('تأكيد الكرافت',item(r.itemKey,r.quantity)+ingredients(r)+
+    '<small>تُخصم المواد المطلوبة من المتاح فقط، وينضاف الغرض للحقيبة فورًا.</small>','تأكيد الكرافت','/crafting/start',
+    {clientRequestId:uuid(),recipeKey:k,expectedRequirementsRevision:craft.requirementsRevision},'',{recipe:k});
+  }
+  if(a==='claim'&&craft.activeJob?.status==='ready')return confirm('استلام الغرض',item(craft.activeJob.itemKey,craft.activeJob.quantity),'استلام','/crafting/claim',{jobId:k},'تم استلام الغرض');
+  if(!stock(k)?.availableQuantity||!session.liveBag)return note('الغرض غير متاح','تغيّرت الكمية أو تعذّر التحقق من الحقيبة.');
+  if(a==='use')return use(k);
+  if(a==='instant')return instant(k);
+  if(a==='trade')return tradeForm(k);
+  if(a==='sell')return sell(k);
+  if(a==='publish')return publish(k);
+ });
+ return {panel,marketView,controls,mount,get,notices,pending,markRead,loadNotices:()=>refresh(true,true)};
+})();

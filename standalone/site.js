@@ -3,7 +3,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const appView=tnxApp.active;
 let isMember=false;
 let activePage='', stream=null, slots=savedSchedule(), upcoming=null, artworkOrder=[], notifyTimer, filter='الكل', tnxRealtime=null;
-const viewNow=()=>Date.now(), marketTrial=false;
+const viewNow=()=>Date.now();
 const popup = $('#popup');
 const content = $('#content');
 const artDialog = $('#art-viewer');
@@ -25,11 +25,11 @@ const outside = (href, text, classes = '') => `<a class="${classes}" href="${hre
 const headings = {
   home:'الرئيسية', schedule:'جدول تنكس', 'manage-events':'إدارة الجدول', ranking:'لوحة الصدارة', winners:'الفائزون',
   gallery:'معرض الرسمات', items:'دليل الأغراض', badges:'البادجات', profile:'دخول البروفايل',
-  'profile-v2':'بروفايلي', achievements:'بادجاتي', streak:'الستريك', mail:'البريد', trades:'المقايضات'
+  'profile-v2':'بروفايلي', achievements:'بادجاتي', streak:'الستريك', mail:'البريد', trades:'المقايضات', crafting:'الكرافت'
 };
 headings.market='سوق الأعضاء';
 Object.assign(headings,{more:'المزيد',alerts:'الإشعارات',settings:'إعدادات الحساب',capacity:'تطوير البريد',chat:'شات البث'});
-const memberPages = ['profile-v2','achievements','streak','mail','trades'];
+const memberPages = ['profile-v2','achievements','streak','mail','trades','crafting'];
 const nav = $('#navigation');
 const dropdown = $('#links');
 const community = $('#community');
@@ -62,9 +62,11 @@ function updateAccount(){
   link.innerHTML=(isMember?avatarHTML('member-avatar'):icon('user-circle'))+'بروفايلي';
   const unread=session.ready?session.mail.filter(m=>!m.read).length:session.unread||0;
   const bell=$('#notification-bell');
-  bell.classList.toggle('pending',!!unread);
+  const activity=tnxCommerce.pending();
+  bell.classList.toggle('pending',!!unread||activity);
   bell.setAttribute('aria-label',unread?'الإشعارات، '+unread+' رسائل غير مقروءة':'الإشعارات');
-  if(appView)tnxApp.account(isMember,unread);
+  if(activity&&!unread)bell.setAttribute('aria-label','الإشعارات، تحديثات السوق والمقايضات');
+  if(appView)tnxApp.account(isMember,unread||Number(activity));
 }
 function socialLinks() {
   return '<div class="socials">' + social.map(([symbol,name,url]) =>
@@ -311,7 +313,8 @@ function profileView(tab,detailId='') {
     ['achievements','award','بادجاتي'],
     ['streak','flame','الستريك'],
     ['mail','mail','البريد'],
-    ['trades','repeat','المقايضات']
+    ['trades','repeat','المقايضات'],
+    ['crafting','stack-2','الكرافت']
   ];
   const pct = Math.min(100, Math.round(progression.currentLevelXp * 10000 / progression.nextLevelXp) / 100);
   return `<div class="wrap profile page${tab==='mail'?' mail-page':''}${tab==='trades'?' reading-trade':detailId?' reading-mail':''}">
@@ -358,7 +361,7 @@ function guestView() {
 function extensionDetail() {
   modal(`<div class="dialog-symbol">${icon('brand-twitch')}</div>
     <h2 id="dialog-title">حقيبتك في تويتش</h2>
-    <p>من صفحة قناة تنكس، افتح إكستنشن TNX6 Inventory. تلقى فيه استخدام الأغراض، البيع، ومراجعة المقايضات.</p>
+    <p>تقدر تستخدم أغراضك وتبيعها وترسل المقايضات هنا أو من الإكستنشن. عرض الغرض في السوق يحجزه في الاثنين إلى أن ينباع أو ينتهي العرض أو تلغيه.</p>
     <p>حقيبتك مرتبطة بنفس الحساب. الأغراض المحجوزة في عملية معلّقة ما تدخل ضمن الكمية المتاحة.</p>
     ${outside(twitchUrl,'فتح القناة على تويتش','btn primary full')}`);
 }
