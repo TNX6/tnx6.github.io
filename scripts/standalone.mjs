@@ -30,6 +30,10 @@ const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'ap
 export function serveStandalone(req,res,next){
   if(!['GET','HEAD'].includes(req.method))return next();
   const raw=req.url.split('?')[0].slice(1);
+  if(raw==='assets/dungeon-overlay'||raw.startsWith('assets/dungeon-overlay/')){
+    res.statusCode=404;
+    return res.end();
+  }
   const page=raw.replace(/(^|\/)index\.html$/,'').replace(/\/$/,'');
   const file=pages.includes(page)?(page?page+'/':'')+'index.html':raw;
   const asset=/^tnx\/assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(png|webp|ttf)$/i.test(file);

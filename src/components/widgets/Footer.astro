@@ -1,7 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import { SITE } from 'astrowind:config';
-import { getHomePermalink, getPermalink } from '~/utils/permalinks';
+import { getHomePermalink } from '~/utils/permalinks';
 
 const socialLinks = [
   { ariaLabel: 'Twitch', icon: 'tabler:brand-twitch', href: 'https://www.twitch.tv/tnx_6' },
@@ -24,15 +24,6 @@ const socialLinks = [
       {SITE?.name || 'TNX6 Twitch'}
     </a>
     <p class="text-sm mb-6">© {new Date().getFullYear()} TNX6 — All rights reserved.</p>
-
-    <nav aria-label="Legal and attribution" class="mb-6">
-      <a
-        class="text-sm text-gray-300 underline decoration-gray-600 underline-offset-4 transition-colors hover:text-white"
-        href={getPermalink('/credits')}
-      >
-        اعتمادات الأصول / Asset Credits
-      </a>
-    </nav>
 
     <ul class="flex justify-center flex-wrap gap-4">
       {
