@@ -1,6 +1,7 @@
 /* Keep the picture clear: each heart occupies a reserved part of the footer. */
 .art-heart{width:21px;height:21px;display:block;flex:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;fill:transparent;transition:fill .15s,transform .18s}
 .art-like,#art-popular{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px;color:#d1d0df;flex:none}
+.art-like bdi:empty{display:none}
 .art-like[aria-pressed=true],#art-popular[aria-pressed=true]{color:var(--gold)}
 :is(.art-like,#art-popular)[aria-pressed=true] .art-heart{fill:currentColor}
 .art-like:hover,#art-popular:hover{background-color:#ffc9690e;color:var(--gold)}

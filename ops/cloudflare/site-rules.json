@@ -1,0 +1,31 @@
+{
+  "http_request_dynamic_redirect": {
+    "ref": "tnx6_site_https",
+    "description": "TNX6 Pages HTTPS redirect",
+    "expression": "(http.host in {\"tnx6.xyz\" \"www.tnx6.xyz\"} and not ssl)",
+    "action": "redirect",
+    "action_parameters": {
+      "from_value": {
+        "target_url": { "expression": "concat(\"https://tnx6.xyz\", http.request.uri.path)" },
+        "status_code": 308,
+        "preserve_query_string": true
+      }
+    }
+  },
+  "http_response_headers_transform": {
+    "ref": "tnx6_site_headers",
+    "description": "TNX6 Pages browser protections",
+    "expression": "(http.host in {\"tnx6.xyz\" \"www.tnx6.xyz\"} and ssl)",
+    "action": "rewrite",
+    "action_parameters": {
+      "headers": {
+        "strict-transport-security": { "operation": "set", "value": "max-age=15552000" },
+        "x-content-type-options": { "operation": "set", "value": "nosniff" },
+        "x-frame-options": { "operation": "set", "value": "SAMEORIGIN" },
+        "referrer-policy": { "operation": "set", "value": "strict-origin-when-cross-origin" },
+        "permissions-policy": { "operation": "set", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        "content-security-policy": { "operation": "set", "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests" }
+      }
+    }
+  }
+}

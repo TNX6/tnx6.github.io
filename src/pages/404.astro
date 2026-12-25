@@ -1,24 +1,54 @@
----
-import Layout from '~/layouts/Layout.astro';
-import { getHomePermalink } from '~/utils/permalinks';
-
-const title = `Error 404`;
----
-
-<Layout metadata={{ title }}>
-  <section class="flex items-center h-full p-16">
-    <div class="container flex flex-col items-center justify-center px-5 mx-auto my-8">
-      <div class="max-w-md text-center">
-        <h2 class="mb-8 font-bold text-9xl">
-          <span class="sr-only">Error</span>
-          <span class="text-primary">404</span>
-        </h2>
-        <p class="text-3xl font-semibold md:text-3xl">Sorry, we couldn't find this page.</p>
-        <p class="mt-4 mb-8 text-lg text-muted dark:text-slate-400">
-          But dont worry, you can find plenty of other things on our homepage.
-        </p>
-        <a rel="noopener noreferrer" href={getHomePermalink()} class="btn ml-4">Back to homepage</a>
-      </div>
-    </div>
-  </section>
-</Layout>
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex,follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'none'; style-src 'unsafe-inline'; form-action 'none'" />
+    <meta name="theme-color" content="#0c0c13" />
+    <title>الصفحة غير موجودة | TNX6</title>
+    <link rel="icon" href="/tnx/assets/tnx6-192.png" />
+    <style is:inline>
+      @font-face{font-family:Rubik;src:url(/tnx/assets/Rubik-400.woff2);font-weight:400;font-display:swap}
+      @font-face{font-family:Rubik;src:url(/tnx/assets/Rubik-700.woff2);font-weight:700;font-display:swap}
+      @font-face{font-family:Tomorrow;src:url(/tnx/assets/Tomorrow-BlackItalic.ttf);font-weight:900;font-style:italic;font-display:swap}
+      *{box-sizing:border-box}
+      body{margin:0;background:#0c0c13;color:#faf9fc;font:400 1rem/1.8 Rubik,sans-serif;text-align:center}
+      main{display:grid;align-content:center;justify-items:center;min-height:100vh;min-height:100svh;
+        padding:36px 20px;background:radial-gradient(ellipse at 50% 35%,#231c30,transparent 58%)}
+      a{color:inherit;text-decoration:none}
+      .logo{font:italic 900 2.2rem/1 Tomorrow,sans-serif;padding:.1em}
+      .logo span{color:#ffca69}
+      .code{isolation:isolate;position:relative;display:flex;align-items:center;gap:.035em;
+        font:italic 900 clamp(5.6rem,24vw,11rem)/1 Tomorrow,sans-serif;
+        margin:clamp(28px,7vh,72px) 0 clamp(22px,4vh,46px);padding-right:.1em}
+      .code img{width:.92em;height:.92em;object-fit:contain;filter:drop-shadow(0 4px 22px #ffbb3438);transform:rotate(-9deg)}
+      .code::before,.code::after{content:"";position:absolute;inset:3% -6%;z-index:-1;border-radius:50%;border:1px solid #ffca6930;transform:rotate(-13deg)}
+      .code::after{inset:-12% -9%;border-style:dashed;border-color:#ffca691f}
+      h1{font-size:clamp(1.55rem,5vw,2.35rem);margin:0;line-height:1.45}
+      p{margin:10px 0 26px;color:#c0bdcb;text-wrap:balance}
+      nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+      nav a{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #ffffff24;border-radius:13px;background:#1c1c27;min-height:50px;padding:9px 23px;font-weight:700}
+      nav a:first-child{color:#201406;background:#ffcd75}
+      nav a:hover{filter:brightness(1.12)}
+      a:focus-visible{outline:2px solid #ffca69;outline-offset:5px}
+      @media(max-width:420px){nav{display:grid;width:min(100%,300px)}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/" class="logo" dir="ltr" aria-label="TNX6 الرئيسية">TNX<span>6</span></a>
+      <div class="code" dir="ltr" aria-hidden="true">4<img src="/tnx/assets/items/reward-points.webp" alt="" />4</div>
+      <h1 aria-label="خطأ 404، الصفحة غير موجودة">الصفحة غير موجودة</h1>
+      <p>يمكن الرابط تغيّر أو الصفحة انحذفت.</p>
+      <nav aria-label="روابط الموقع">
+        <a href="/">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8m-16-1v11h5v-7h4v7h5V10"/></svg>
+          العودة للرئيسية
+        </a>
+        <a href="/events/">جدول البث</a>
+      </nav>
+    </main>
+  </body>
+</html>

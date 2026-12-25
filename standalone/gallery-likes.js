@@ -18,8 +18,9 @@ const tnxGalleryLikes=(()=>{
  }
  function props(a){
   const {liked,total}=entry(a);
-  const label=(liked?'إلغاء الإعجاب برسمة ':'إعجاب برسمة ')+a.artist+(loaded?' · '+readableNumber(total)+' إعجاب':'');
-  return {liked,label,value:loaded?(total>=1000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(total):String(total)):'—'};
+  const label=(liked?'إلغاء الإعجاب برسمة ':'إعجاب برسمة ')+a.artist+(loaded&&total>0?' · '+readableNumber(total)+' إعجاب':'');
+  const value=total>=1000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(total):String(total);
+  return {liked,label,value:!loaded?'—':total>0?value:''};
  }
  function button(a){
   const {liked,label,value}=props(a);

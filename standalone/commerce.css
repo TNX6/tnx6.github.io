@@ -31,6 +31,27 @@
 .cx-box{display:flex;flex-direction:column;min-width:0;gap:13px}
 .cx-grid>.cx-box:only-child{max-width:550px;width:100%}
 .cx-empty{grid-column:1/-1;text-align:center;padding:42px 18px}
+.cx-welcome{
+ display:grid;justify-items:center;text-align:center;position:relative;isolation:isolate;overflow:hidden;
+ padding:clamp(32px,5vw,66px) 20px;border-radius:22px;border:1px solid #ffffff14;
+ background:radial-gradient(ellipse at 50% 0,#33244088,transparent 66%),linear-gradient(165deg,#171720,#13131c);
+}
+.cx-display{height:9.4em;width:18em;font-size:clamp(13px,3.8vw,18px);position:relative;margin-block-end:24px}
+.cx-display::before,.cx-display::after{content:"";position:absolute;inset:7% -3% 1%;border-radius:50%;border:1px solid #c495fa38;transform:rotate(-12deg);z-index:-1}
+.cx-display::before{background:radial-gradient(closest-side,#ae58e83d,transparent);box-shadow:0 0 0 18px #c893ff06}
+.cx-display::after{inset:-12% -20%;border-style:dashed;border-color:#ffcf791c}
+.cx-display img{position:absolute;object-fit:contain;filter:drop-shadow(0 9px 9px #09061090)}
+.cx-display .cx-chest{width:55%;height:100%;left:22.5%;top:0}
+.cx-display .cx-token{width:23%;left:1%;top:38%;transform:rotate(-20deg)}
+.cx-display .cx-dice{width:22%;right:2%;top:4%;transform:rotate(12deg)}
+.cx-welcome h2{margin:0;font-weight:700;font-size:clamp(1.35rem,3vw,1.85rem);line-height:1.45}
+.cx-welcome p{font-size:1rem;line-height:1.85;color:var(--quiet);margin:8px 0 23px;max-width:420px;text-wrap:balance}
+.cx-welcome .cx-btn{min-width:min(200px,100%);max-width:100%;padding:12px 25px}
+@media(max-width:600px) and (max-height:740px){
+ .cx-head + .cx-welcome{padding:18px 15px 20px}
+ .cx-head + .cx-welcome .cx-display{font-size:10px;margin-block-end:15px}
+ .cx-head + .cx-welcome p{margin:5px 0 15px;font-size:.94rem;line-height:1.65}
+}
 .cx .cx-status{border-radius:9px;background:#ffce7910;color:var(--accent);padding:3px 10px;font-size:.82rem;font-weight:700}
 .cx .cx-status:is([data-state=active],[data-state=completed],[data-state=sold]){color:#71e2c5;background:#60dfbc12}
 .cx .cx-status:is([data-state=expired],[data-state=rejected],[data-state=closed],[data-state=cancelled]){color:var(--quiet);background:#ffffff09}

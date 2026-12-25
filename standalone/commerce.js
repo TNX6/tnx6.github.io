@@ -8,6 +8,7 @@ const tnxCommerce=(()=>{
  const money=v=>v==null?'—':`<bdi class="cx-money" dir="ltr">${n(v)} <img src="assets/items/reward-points.webp" alt="نقطة"></bdi>`;
  const art=(k,cls='')=>find(k)?`<img class="cx-art ${cls}" src="assets/items/item-${find(k).art}.webp" alt="">`:'';
  const link=(hash,t,kind='')=>`<a href="#${e(hash)}" class="cx-btn ${kind}">${t}</a>`;
+ const marketLogin=label=>`<a href="${endpoint}/auth/twitch/login?returnTo=market" class="cx-btn gold">${label}</a>`;
  const btn=(a,k,t,c='',disabled=false)=>`<button type="button" class="cx-btn ${c}" data-cx="${a}" data-ref="${e(k)}" ${disabled?'disabled':''}>${t}</button>`;
  const field=(label,key,opts)=>`<label>${label}<input name="${key}" required autocomplete="off" ${opts}></label>`;
  const number=(label,key,min,max,value='')=>field(label,key,`type="number" dir="ltr" inputmode="numeric" min="${min}" max="${max}" step="1" value="${value}"`);
@@ -28,7 +29,7 @@ const tnxCommerce=(()=>{
  const visible=l=>l?.state==='active'&&l.expires>market.now;
  const label={active:'معروض',sold:'تم البيع',releasing:'جاري فك الحجز',expired:'انتهت المدة',cancelled:'ملغي',completed:'مقبول',rejected:'مرفوض',accepted:'تم الاتفاق',withdrawn:'مسحوب',closed:'انتهى التفاوض',pending:'بانتظار الرد',accepting:'جاري التحقق'};
  const state=s=>`<small class="cx-status" data-state="${e(s)}">${label[s]||'جاري التحديث'}</small>`;
- const balance=()=>isMember?`<span class="cx-balance">رصيدي ${money(session.points)}</span>`:link('profile-v2','دخول بتويتش','gold');
+ const balance=()=>isMember?`<span class="cx-balance">رصيدي ${money(session.points)}</span>`:marketLogin('دخول بتويتش');
  function tabs(rows){return `<nav class="cx-tabs">${rows.map(([hash,t])=>link(hash,t,view===hash?'selected':'')).join('')}</nav>`}
  function controls(i,b){
   const k=i.itemKey;
@@ -45,7 +46,7 @@ const tnxCommerce=(()=>{
  const seller=l=>`<button type="button" class="cx-person" data-cx="member" data-ref="${e(l.login)}">${picture(l.picture)?`<img alt="" src="${e(picture(l.picture))}">`:`<b>${e(Array.from(l.seller)[0]||'؟')}</b>`} <bdi>${e(l.seller)}</bdi></button>`;
  function listing(l){
   const open=visible(l),mine=l.mine,related=market.bids.filter(b=>b.lotId===l.id&&b.state==='open');
-  const actions=!open||mine?btn('details',l.id,'تفاصيل العرض'):!isMember?link('profile-v2','سجّل الدخول للشراء','gold'):
+  const actions=!open||mine?btn('details',l.id,'تفاصيل العرض'):!isMember?marketLogin('سجّل الدخول للشراء'):
    btn('buy',l.id,'شراء','gold')+(related.length?link('market-bids','تفاوضي'):btn('offer',l.id,'تفاوض'));
   return box(`<div class="cx-row">${seller(l)}${state(l.state)}</div>${item(l.itemKey,l.qty,`<div>${money(l.paid??l.price)}</div>`)}
    <small>${open?'ينتهي '+date(l.expires):l.buyer?'اشتراه '+e(l.buyer):date(l.changed)}</small>`,actions);
@@ -64,12 +65,28 @@ const tnxCommerce=(()=>{
    .sort((a,b)=>sort==='price'?a.price-b.price:sort==='time'?a.expires-b.expires:b.created-a.created);
   return rows.map(listing).join('')||empty(search||affordable?'ما فيه عروض تطابق بحثك.':view==='market-mine'?'اعرض غرض من حقيبتك عن طريق «بيع» ثم «عرض في السوق».':'ما فيه عروض هنا حاليًا.');
  }
+ const listButton=()=>btn('list','','عرض غرض','gold');
+ function emptyMarket(){
+  return `<section class="cx-welcome" aria-labelledby="market-empty-title">
+   <div class="cx-display" aria-hidden="true">
+    <img class="cx-token" src="assets/items/item-courage-coin.webp" alt="">
+    <img class="cx-dice" src="assets/items/item-dice-roll.webp" alt="">
+    <img class="cx-chest" src="assets/items/item-chest-rare.webp" alt="">
+   </div>
+   <h2 id="market-empty-title">ما فيه عروض حاليًا</h2>
+   <p>هنا تقدر تشتري أغراض الأعضاء بنقاطك، تفاوض على السعر، أو تعرض غرض من حقيبتك للبيع.</p>
+   ${isMember?listButton():marketLogin(icon('brand-twitch')+'تسجيل الدخول بتويتش')}
+  </section>`;
+ }
  function marketHTML(){
   const count=market.bids.filter(turn).length;
-  return `<div class="cx-head">${tabs([['market','العروض'],...(isMember?[['market-mine','عروضي'],['market-bids','التفاوض'+(count?' · '+count:'')],['market-bought','مشترياتي']]:[])])}${balance()}</div>
+  const head=`<div class="cx-head">${tabs([['market','العروض'],...(isMember?[['market-mine','عروضي'],['market-bids','التفاوض'+(count?' · '+count:'')],['market-bought','مشترياتي']]:[])])}${balance()}</div>`;
+  // An empty response is different from an active filter returning no matches.
+  if(view==='market'&&!market.lots.some(visible))return (isMember?head:'')+emptyMarket();
+  return `${head}
    <div class="cx-tools">${view==='market'?`<input type="search" id="cx-search" placeholder="ابحث عن غرض أو بائع" aria-label="البحث في العروض" value="${e(search)}">
    <select id="cx-sort" aria-label="ترتيب العروض">${[['new','الأحدث'],['price','الأقل سعرًا'],['time','تنتهي قريبًا']].map(([s,t])=>`<option value="${s}" ${s===sort?'selected':''}>${t}</option>`).join('')}</select>
-   ${isMember?btn('filter','',icon('filter')+'ضمن رصيدي',affordable?'selected':''):''}`:''}${isMember?btn('list','','عرض غرض','gold'):''}</div><div class="cx-grid" id="cx-lots">${listHTML()}</div>`;
+   ${isMember?btn('filter','',icon('filter')+'ضمن رصيدي',affordable?'selected':''):''}`:''}${isMember?listButton():''}</div><div class="cx-grid" id="cx-lots">${listHTML()}</div>`;
  }
  function showLot(l){
   if(!l)return note('العرض غير متاح','يمكن انباع أو انتهت مدته أو ألغاه البائع.');
@@ -453,7 +470,13 @@ const tnxCommerce=(()=>{
   if(!el)return;
   const html=section==='market'&&market?marketHTML():section==='trades'&&trades?tradeHTML():section==='crafting'&&craft?craftHTML():'';
   if(!html)return;
-  if(!force&&el.contains(document.activeElement)&&document.activeElement.matches('input,select')){if($('#cx-lots'))$('#cx-lots').innerHTML=listHTML();return}
+  if(!force&&el.contains(document.activeElement)&&document.activeElement.matches('input,select')){
+   // Keep the active search field unless the last public listing just closed.
+   if(section!=='market'||view!=='market'||market.lots.some(visible)){
+    if($('#cx-lots'))$('#cx-lots').innerHTML=listHTML();
+    return;
+   }
+  }
   if(el.last===html&&!force)return;
   el.last=html;el.innerHTML=html;el.setAttribute('aria-busy','false');
  }

@@ -9,6 +9,7 @@ import type { MetaData } from '~/types';
 import { getCanonical } from '~/utils/permalinks';
 
 import { adaptOpenGraphImages } from '~/utils/images';
+import { shareImage } from '../../../scripts/site-pages.mjs';
 
 export interface Props extends MetaData {
   dontUseTitleTemplate?: boolean;
@@ -40,7 +41,7 @@ const seoProps: AstroSeoProps = merge(
       type: 'website',
     },
     twitter: {
-      cardType: openGraph?.images?.length ? 'summary_large_image' : 'summary',
+      cardType: 'summary_large_image',
     },
   },
   {
@@ -65,4 +66,7 @@ const seoProps: AstroSeoProps = merge(
 );
 ---
 
-<AstroSeo {...{ ...seoProps, openGraph: await adaptOpenGraphImages(seoProps?.openGraph, Astro.site) }} />
+<AstroSeo {...{ ...seoProps, openGraph: seoProps.openGraph?.images?.length
+  ? await adaptOpenGraphImages(seoProps.openGraph, Astro.site)
+  : { ...seoProps.openGraph, images: [{url: shareImage, width: 1200, height: 630, alt: 'مجتمع تنكس TNX6'}] } }} />
+{!seoProps.openGraph?.images?.length && <meta name="twitter:image" content={shareImage} />}

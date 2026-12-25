@@ -1,10 +1,11 @@
 import {readFileSync as read,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
+import {entryPaths, legalPaths, pageMetadata} from './site-pages.mjs';
 
 const source='standalone/';
 const text=name=>read(source+name,'utf8').replace(/\r\n/g,'\n');
-export const pages=['', 'login','profile','profile-v2','dashboard','events','leaderboards','fan-art','badges','winners','items','market','links','challenges'];
+export const pages=entryPaths;
 const modules=['icons.js','notify.js','sfu-decoder.js','realtime.js','item-visuals.js'];
 const extras=['manifest.webmanifest','tnx6-sw.js'];
 export function standalone(){
@@ -31,7 +32,9 @@ export function standalone(){
   const html=text('index.html').replace('<script defer src="/tnx/tnx.js">','<script defer src="/data/badge-progression-policy.js?v=20261030"></script>\n  <script defer src="/tnx/tnx.js">')
     .replace(/(\/tnx\/(?:tnx.js|tnx.css))"/g,'$1?v='+id+'"');
   if(/tnx-home|tnx-stats-strip|tnx-page-bg|astro-island|اختصارات المجتمع|previewHost|trial-store|حساب تجريبي/.test(html+scripts))throw Error('Not a clean standalone document');
-  for(const page of pages)values.set((page?page+'/':'')+'index.html',html);
+  const marker='<!-- TNX6 page metadata -->';
+  if(!html.includes(marker))throw Error('Missing TNX6 page metadata slot');
+  for(const page of pages)values.set((page?page+'/':'')+'index.html',html.replace(marker,()=>pageMetadata(page)));
   return {values,id};
 }
 
@@ -46,6 +49,11 @@ export function serveStandalone(req,res,next){
     return res.end();
   }
   const page=raw.replace(/(^|\/)index\.html$/,'').replace(/\/$/,'');
+  // Astro dev does not resolve directory indexes from public/ like Pages does.
+  if([...legalPaths,'/decapcms/'].includes('/'+page+'/')){
+    res.setHeader('Content-Type',mime.html);
+    return res.end(req.method==='HEAD'?undefined:read('public/'+page+'/index.html'));
+  }
   const file=pages.includes(page)?(page?page+'/':'')+'index.html':raw;
   const asset=/^tnx\/assets\/(?:[a-z0-9_-]+\/)*[\p{L}0-9_.-]+\.(png|webp|ttf|woff2)$/iu.test(file);
   if(!asset&&!file.endsWith('index.html')&&!file.startsWith('tnx/')&&!extras.includes(file))return next();

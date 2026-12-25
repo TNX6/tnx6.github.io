@@ -12,16 +12,26 @@ import type { AstroIntegration } from 'astro';
 
 import astrowind from './vendor/integration';
 import { serveStandalone } from './scripts/standalone.mjs';
+import { origin, privatePaths, legalPaths } from './scripts/site-pages.mjs';
+import edgeRules from './ops/cloudflare/site-rules.json';
 import { readingTimeRemarkPlugin, responsiveTablesRehypePlugin, lazyImagesRehypePlugin } from './src/utils/frontmatter';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Mirror the edge response on local development and preview servers.
+// HTTP loopback stays local. HSTS and redirects belong to the public TLS hosts only.
+const localHeaders = Object.fromEntries(
+  Object.entries(edgeRules.http_response_headers_transform.action_parameters.headers)
+    .filter(([key]) => key !== 'strict-transport-security')
+    .map(([key, header]) => [key, header.value])
+);
 
 const hasExternalScripts = false;
 const whenExternalScripts = (items: (() => AstroIntegration) | (() => AstroIntegration)[] = []) =>
   hasExternalScripts ? (Array.isArray(items) ? items.map((item) => item()) : [items()]) : [];
 
 export default defineConfig({
-  site: 'https://tnx6.github.io/',
+  site: origin,
+  server: { headers: localHeaders },
   output: 'static',
   build: {
     assets: 'assets',
@@ -32,12 +42,11 @@ export default defineConfig({
       applyBaseStyles: false,
     }),
     sitemap({
+      // These entries come from the standalone build or public/, outside Astro's page list.
+      customPages: ['/events/', ...legalPaths].map(path => origin + path),
       filter: (page) => {
-        try {
-          return !new URL(page).pathname.startsWith('/admin/')
-        } catch {
-          return !String(page || '').includes('/admin/')
-        }
+        const pathname = new URL(page).pathname.replace(/\/?$/, '/');
+        return !pathname.startsWith('/admin/') && !privatePaths.has(pathname);
       },
     }),
     mdx(),
@@ -75,9 +84,13 @@ export default defineConfig({
       name: 'tnx6-standalone',
       hooks: {
         'astro:config:setup': ({ command, updateConfig }) => {
-          if (command === 'dev') updateConfig({ trailingSlash: 'ignore' });
+          if (command === 'dev' || command === 'preview') updateConfig({ trailingSlash: 'ignore' });
         },
         'astro:server:setup': ({ server }) => {
+          server.middlewares.use((_req, res, next) => {
+            for (const [name, value] of Object.entries(localHeaders)) res.setHeader(name, value);
+            next();
+          });
           server.middlewares.use(serveStandalone);
         },
       },
