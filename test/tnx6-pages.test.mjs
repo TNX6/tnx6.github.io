@@ -79,6 +79,17 @@ test('all standalone documents include one static social preview before scripts 
   }
 });
 
+test('the edge-injected analytics script is limited to the beacon and its versioned path', () => {
+  const beacon = 'https://static.cloudflareinsights.com/beacon.min.js';
+  for (const path of [...routes, '/404.html']) {
+    const html = path === '/404.html' ? text('404.html') : doc(path);
+    const sources = html.match(/script-src ([^;]+)/)?.[1].split(' ');
+    const local = path === '/404.html' ? [] : ["'self'"];
+    assert.deepEqual(sources, [...local, beacon, beacon + '/']);
+    assert(!html.includes('src="' + beacon), 'only Cloudflare injects the beacon');
+  }
+});
+
 test('the 404 is an independent Arabic document and its destinations work from a nested URL', () => {
   const html = text('404.html');
   assert.match(html, /lang="ar"/);
