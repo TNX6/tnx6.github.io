@@ -57,7 +57,7 @@ export function setupBell(button){
         const permission=await Notification.requestPermission();
         if(permission!=='granted'){output.textContent='ما فعّلنا الإشعارات. تحتاج تسمح بها أولًا.';return}
         output.textContent='نربط هذا الجهاز بتنبيهات تنكس…';
-        const [data]=await Promise.all([remote(),navigator.serviceWorker.register('/tnx6-sw.js?v=1223b',{scope:'/',updateViaCache:'none'})]);
+        const [data]=await Promise.all([remote(),navigator.serviceWorker.register('/tnx6-sw.js?v=1225c',{scope:'/',updateViaCache:'none'})]);
         const reg=await navigator.serviceWorker.ready;
         const key=Uint8Array.from(atob(data.key.replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0));
         fresh=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});

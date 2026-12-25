@@ -91,6 +91,7 @@ const tnxGalleryLikes=(()=>{
    counts.set(a.file,item);changed=true;
   }catch(err){
    if(err.status===401)login();
+   else if(err.reason==='OFFLINE')warning('انقطع الاتصال. ما أرسلنا الإعجاب.');
    else if(err.status===409)warning('تغيّر الحساب. حدّث الصفحة قبل المتابعة.');
    else warning(err.status===429?'تمهّل شوي قبل المحاولة.':'ما وصل تأكيد الإعجاب. حدّث العدد قبل المحاولة.');
   }finally{
@@ -125,5 +126,5 @@ const tnxGalleryLikes=(()=>{
  });
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('pageshow',ev=>{if(ev.persisted)refresh()});
- return {tools,sort,tiles,viewer};
+ return {tools,sort,tiles,viewer,reconnect:refresh};
 })();

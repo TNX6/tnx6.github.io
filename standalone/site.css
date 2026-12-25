@@ -1,9 +1,16 @@
 @font-face {
-  font-family:Rubik;
-  src:url(assets/Rubik.ttf) format("truetype");
+  font-family:RubikExtra;
+  src:url(assets/Rubik.woff2) format("woff2"),url(assets/Rubik.ttf) format("truetype");
   font-weight:300 900;
+  unicode-range:U+0100-05FF,U+0700-1FFF,U+2600-FB4F,U+FE00-10FFFF;
   font-display:swap;
 }
+/* Keep Arabic/Latin weights distinct on WebKit even when it renders the
+   variable face at its default axis value. Other scripts use the full font. */
+@font-face{font-family:Rubik;src:url(assets/Rubik-400.woff2) format("woff2");font-weight:300 479;font-display:swap;unicode-range:U+0000-00FF,U+0600-06FF,U+2000-25FF,U+FB50-FDFF}
+@font-face{font-family:Rubik;src:url(assets/Rubik-560.woff2) format("woff2");font-weight:480 639;font-display:swap;unicode-range:U+0000-00FF,U+0600-06FF,U+2000-25FF,U+FB50-FDFF}
+@font-face{font-family:Rubik;src:url(assets/Rubik-700.woff2) format("woff2");font-weight:640 779;font-display:swap;unicode-range:U+0000-00FF,U+0600-06FF,U+2000-25FF,U+FB50-FDFF}
+@font-face{font-family:Rubik;src:url(assets/Rubik-850.woff2) format("woff2");font-weight:780 900;font-display:swap;unicode-range:U+0000-00FF,U+0600-06FF,U+2000-25FF,U+FB50-FDFF}
 @font-face {
   font-family:Tomorrow;
   src:url(assets/Tomorrow-BlackItalic.ttf) format("truetype");
@@ -32,7 +39,7 @@ body {
   background:var(--bg);
   min-height:100vh;
   min-height:100dvh;
-  font:400 1rem/1.65 Rubik,"Segoe UI",Tahoma,sans-serif;
+  font:400 1rem/1.65 Rubik,RubikExtra,"Segoe UI",Tahoma,sans-serif;
   display:flex;
   flex-direction:column;
   -webkit-font-smoothing:antialiased;

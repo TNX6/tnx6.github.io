@@ -22,7 +22,12 @@ const rankStream=(()=>{
   function clear(){
     clearTimeout(timeout);clearTimeout(retry);
     const previous=socket;socket=null;
-    if(previous)try{previous.close(1000)}catch{}
+    if(previous)try{
+      if(previous.readyState===WebSocket.CONNECTING){
+        previous.onmessage=previous.onerror=previous.onclose=null;
+        previous.onopen=()=>previous.close(1000);
+      }else previous.close(1000);
+    }catch{}
   }
   const visible=()=>active&&!document.hidden&&navigator.onLine!==false;
   function resume(){
@@ -52,9 +57,10 @@ const rankStream=(()=>{
         if(msg.mode){
           siteBudget.set(msg.mode);
           if(siteBudget.level===3)notify({});
-          else if(recovered&&isMember)checkNotices();
+          else if((recovered||resuming)&&isMember)checkNotices(pendingMarket());
         }
         timeout=setTimeout(lost,siteBudget.level===3?720000:320000);
+        if(msg.marketRead&&isMember)acceptMarketRead(msg.marketRead);
         if(msg.recheck&&isMember&&siteBudget.level!==3){
           checkNotices(true);document.dispatchEvent(new Event('tnx-notice-change'));
         }

@@ -1,0 +1,73 @@
+/* Shared surfaces across the public app. Keep the artwork and full-screen viewer intact. */
+:root{--ui-surface:#191922;--ui-edge:#ffffff1c;--ui-action:#ffcd75;--ui-soft:#bdbccc;--ui-ok:#70e2c7;--ui-danger:#ff9d91;--ui-shadow:0 18px 72px #0008}
+dialog:not(#art-viewer),#popup:not(.pack-sheet){background-color:var(--ui-surface);border-color:var(--ui-edge);border-radius:22px;box-shadow:var(--ui-shadow);scrollbar-width:thin;scrollbar-color:#ffffff38 transparent}
+dialog:not(#art-viewer)::backdrop{background:#05050cbb;backdrop-filter:blur(6px)}
+#popup .dialog-body>.close,dialog.tnx-push .dismiss{width:40px;height:40px;top:15px;left:15px;display:grid;place-items:center;background:#0e0e17b8;border:1px solid #ffffff0d;border-radius:50%;color:#e9e8f0}
+#popup .dialog-body>.close:hover,dialog.tnx-push .dismiss:hover{color:var(--gold);background:#262631}
+#popup :is(#detail,.cx)>h2#dialog-title{font-size:clamp(1.22rem,3.6vw,1.45rem);font-weight:680;line-height:1.4;overflow-wrap:anywhere;padding-inline-end:36px}
+#popup.center #detail>h2#dialog-title{padding-inline:27px}
+#dialog-title:focus{outline:none}
+body :is(.btn,.cx .cx-btn,.tnx-push .toggle):not(.icon-button){border-radius:13px;min-height:46px;font-weight:600;line-height:1.42}
+body :is(.btn.primary,.cx .cx-btn.gold,.tnx-push .toggle):not(:disabled){background:var(--ui-action);color:#211706;border-color:transparent}
+body :is(.btn.secondary,.cx .cx-btn:not(.gold,.selected)){background:#ffffff08;color:var(--text);border:1px solid #ffffff23}
+body :is(.btn,.cx-btn,.tnx-push button):disabled{cursor:not-allowed;opacity:.55;filter:saturate(.52);box-shadow:none}
+body :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#popup .cx [role=alert]:empty{display:none}
+#popup :is([role=alert]:not(:empty),.form-error){color:var(--ui-danger);line-height:1.6}
+#popup .cx>p[role=status]{margin:8px 0 16px;line-height:1.8}
+#popup .cx>p[role=status]+.cx-btn{width:100%;margin-bottom:10px}
+#popup .cx>p[role=status]~.btn.full{margin-top:6px}
+#popup .cx:has(>p[role=status])>h2{display:flex;align-items:center;gap:10px}
+#popup .cx:has(>p[role=status])>h2 .icon{color:var(--gold);flex:none}
+#popup .cx[data-result=success]>h2 .icon{color:var(--ui-ok)}
+#popup .cx[data-result=error]>h2 .icon{color:var(--ui-danger)}
+#popup.inbox-dialog,#popup.request-history{width:min(475px,calc(100vw - 28px))}
+#popup:is(.inbox-dialog,.request-history) .dialog-body{padding:25px}
+#inbox-title,#popup.request-history #dialog-title,.inbox-foot>:is(a,button){display:flex;align-items:center;gap:10px}
+:is(#inbox-title,#popup.request-history #dialog-title)>.icon{color:var(--gold);width:24px;height:24px}
+.inbox-list{margin:18px 0 14px;gap:0}
+.inbox-list :is(a,button){border-radius:0;min-height:60px;padding:14px 2px;background:none;border-top:1px solid var(--ui-edge);font-weight:520;font-size:.96rem}
+.inbox-list :is(a,button):hover{background:#ffffff04;color:var(--gold)}
+.inbox-list a .icon{flex:none;width:21px;height:21px}
+.inbox-list .market-alert img.cx-art{width:47px;height:47px;object-fit:contain;padding:4px;flex:none;background:#0f0f18;border-radius:13px}
+.inbox-list .market-alert>span{display:grid;gap:3px;flex:1;min-width:0}
+.inbox-list .market-alert strong{font-weight:570}
+.inbox-list .market-alert>span>small{color:var(--ui-soft);font-weight:400}
+.inbox-list .market-alert .read-indicator{font-size:.76rem;font-weight:470;color:var(--ui-soft)}
+.inbox-list .market-alert .icon:last-child{width:16px;color:var(--ui-soft)}
+.inbox-foot{display:flex;gap:10px}
+.inbox-foot :is(a,button){min-height:45px;flex:1;justify-content:center;color:#eeedf5;font-size:.92rem;font-weight:540;background:#ffffff08;border:1px solid #ffffff19;border-radius:12px}
+.inbox-foot .icon{width:19px;color:var(--gold)}
+.inbox-foot :is(a,button):hover{border-color:#ffca695e}
+body :is(#connection,#toast):not([hidden]){
+ position:fixed;z-index:2000;inset:auto 50% calc(21px + env(safe-area-inset-bottom)) auto;
+ transform:translateX(50%);display:flex;align-items:center;gap:12px;text-align:start;
+ width:max-content;max-width:min(432px,calc(100vw - 32px));white-space:normal;overflow-wrap:anywhere;
+ padding:13px 17px;background:#20202b;border:1px solid #ffffff21;border-radius:16px;
+ color:var(--text);font-size:.94rem;line-height:1.5;box-shadow:var(--ui-shadow)
+}
+body :is(#connection,#toast)>.icon{width:23px;height:23px;color:var(--gold);flex:none}
+body #connection:not([data-mode=waiting]),body #toast{pointer-events:none}
+#connection span{display:grid;gap:1px}
+#connection small{color:#d0cfdc;font-size:.84rem;font-weight:400}
+body #connection[data-mode=restored] .icon,body #toast[data-tone=success] .icon{color:var(--ui-ok)}
+body #toast[data-tone=error] .icon{color:var(--ui-danger)}
+body #connection[data-mode=checking] .icon{animation:ui-spin 1s linear infinite}
+@keyframes ui-spin{to{transform:rotate(-360deg)}}
+.tnx-app body>:is(#connection,#toast):not([hidden]){bottom:calc(var(--app-rail) + 12px)}
+body dialog :is(#connection,#toast):not([hidden]){position:sticky;inset:auto;margin:0 auto 12px;bottom:10px;transform:none;max-width:calc(100% - 26px);width:fit-content}
+body.disconnected #toast{display:none!important}
+body.disconnected :is(#cx-f [type=submit],#confirm-upgrade,#send-item,#confirm-gift,#banner-form .btn.primary){opacity:.56;cursor:not-allowed}
+@media (max-width:560px){
+ #popup:is(.inbox-dialog,.request-history) .dialog-body{padding:21px 17px 17px}
+ #popup .dialog-body>.close{top:13px;left:13px}
+ #popup :is(input,select,textarea){font-size:16px}
+ .inbox-list .market-alert{gap:8px}
+ .inbox-list .market-alert img.cx-art{width:42px;height:42px}
+ .inbox-foot :is(a,button){font-size:.88rem;gap:7px}
+ .inbox-list .market-alert .read-indicator{font-size:.71rem}
+}
+@media (prefers-reduced-motion:reduce){
+ body #connection[data-mode=checking] .icon,body dialog[open]{animation:none}
+ body :is(a,button,.btn,.cx-btn){transition:none}
+}

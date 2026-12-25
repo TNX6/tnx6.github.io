@@ -22,6 +22,7 @@ const tnxEvents = (() => {
   const hourLabel = event => event.time ? timeText(instant(event)) : 'الوقت يُحدّد لاحقًا';
   const empty = text => `<div class="events-empty">${icon('calendar-event')}<span>${text}</span></div>`;
   async function request(path, data) {
+    if(data&&!network.requireOnline())throw Error('offline');
     const response = await fetch(origin + path, {
       cache:'no-store', credentials:path === api ? 'omit' : 'include',
       signal:AbortSignal.timeout(10000),
@@ -305,7 +306,7 @@ const tnxEvents = (() => {
   async function openBroadcastAlert(button) {
     if(bellDialog?.open)return;
     try {
-      const {setupBell}=await import('/tnx/notify.js');
+      const {setupBell}=await import('/tnx/notify.js'+assetVersion);
       if(!button.isConnected||bellDialog?.open)return;
       const trigger=document.createElement('button');
       const dispose=setupBell(trigger);
@@ -327,7 +328,7 @@ const tnxEvents = (() => {
     previous=version;items=data.events;broadcast=data.broadcast??null;today=data.today;
     loadFailed=false;draw();
   }
-  async function refresh() {
+  async function refresh(recover=false) {
     if (!['schedule','home'].includes(page) || document.hidden) return;
     const sequence = ++publicRequest;
     try {
@@ -338,6 +339,7 @@ const tnxEvents = (() => {
       if (sequence !== publicRequest) return;
       loadFailed = true;
       draw();
+      if(recover)throw Error('schedule unavailable');
     }
   }
 
@@ -600,6 +602,7 @@ const tnxEvents = (() => {
         <div id="event-agenda" tabindex="-1" aria-busy="true">نحمّل الجدول…</div>
       </div>`;
     },
+    reconnect:()=>refresh(true),
     setStreams(next, connected) {
       streams = next;
       fromTwitch = connected;

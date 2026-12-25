@@ -7,7 +7,9 @@ function picture(value){
  try{const u=new URL(value);return u.origin==='https://static-cdn.jtvnw.net'&&/^\/(jtv_user_pictures|user-default-pictures)\/[\w./%-]+$/.test(u.pathname)?u.href:''}catch{return ''}
 }
 async function accountAPI(path,options={}){
- const r=await fetch(endpoint+path,{credentials:'include',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(11000),...options});
+ if(options.method==='POST'&&!network.requireOnline())throw Object.assign(Error('offline'),{reason:'OFFLINE',status:409});
+ const r=await fetch(endpoint+path,{credentials:'include',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(11000),...options})
+  .catch(err=>{network.waiting();throw err});
  const data=await r.json().catch(()=>null);
  if(!r.ok||data?.ok!==true)throw Object.assign(new Error('request unavailable'),{status:r.status,reason:data?.code||data?.error});
  return data;
@@ -23,7 +25,7 @@ async function identify(){
  sessionError=failed;
  if(!user||user.twitchId!==session.account?.id){
    ++profileAttempt;profileQuery=null;
-   session.unread=0;session.notice=null;session.indicatorAt=0;
+   session.unread=0;session.notice=null;session.indicatorAt=0;session.marketRead=0;
    Object.assign(session,{ready:false,liveBag:false,account:null,items:[],mail:[],badges:[],hasStats:false,points:null,streak:{count:null},box:null,available:false});
  }
  isMember=!!user;
@@ -33,6 +35,18 @@ async function identify(){
  checkNotices(true);
 }
 let noticeCheck,repeatNotice=false;
+function acceptMarketRead(value){
+ if(!isMember||!Number.isSafeInteger(value)||value<=(session.marketRead||0))return;
+ session.marketRead=value;
+ for(const row of $$('.market-alert[data-through]')){
+  if(Number(row.dataset.through)<=value)row.querySelector('.read-indicator').textContent='مقروء';
+ }
+ updateAccount();
+}
+function pendingMarket(){
+ const v=session.notice;
+ return !!(isMember&&v&&(v.trade||v.bid||v.latest>(session.marketRead||0)));
+}
 async function checkNotices(force=false){
  if(!isMember||document.hidden||!session.account)return;
  if(!force&&Date.now()-(session.indicatorAt||0)<45000)return;
@@ -42,6 +56,7 @@ async function checkNotices(force=false){
    const result=await accountAPI('/api/site-hub/notices');
    if(version!==accountAttempt||user!==session.account?.id||result.who!==user||!result.notice)return;
    session.indicatorAt=Date.now();session.notice=result.notice;
+   acceptMarketRead(result.through);
    session.unread=nonnegative(result.notice.unread);
    updateAccount();
  })().catch(()=>{}).finally(()=>{
@@ -51,7 +66,7 @@ async function checkNotices(force=false){
  return noticeCheck;
 }
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&isMember&&siteBudget.level<3)checkNotices();
+ if(!document.hidden&&isMember&&navigator.onLine&&!network.paused&&siteBudget.level<3)checkNotices(pendingMarket());
 });
 function avatarPicture(){const a=session.account;return a.image?`<img src="${escapeText(a.image)}" alt="">`:escapeText(a.initial)}
 function avatarHTML(classes){return `<span class="${classes}" aria-hidden="true">${avatarPicture()}</span>`}

@@ -182,7 +182,12 @@ const tnxCommerce=(()=>{
   modal(`<div class="cx"><h2 id="dialog-title">${title}</h2>${body}</div>`,'cx-modal');
   popup.scrollTop=0;
  }
- function note(title,text,extra=''){sheet(title,`<p role="status">${e(text)}</p>${extra}<button type="button" class="btn secondary full" data-action="close">إغلاق</button>`)}
+ function note(title,text,extra=''){
+  const tone=/^تم |^تحدّث|^بدأ |^اكتمل|^أُ/.test(title)?'success':/تعذّر|ما اكتمل|غير متاح|ما لقينا/.test(title)?'error':'info';
+  const symbol={success:'circle-check',error:'info-circle',info:'clock'}[tone];
+  sheet(icon(symbol)+e(title),`<p role="status">${e(text)}</p>${extra}<button type="button" class="btn secondary full" data-action="close">إغلاق</button>`);
+  $('#detail .cx').dataset.result=tone;
+ }
  function form(title,html,action,submit,observer=null){
   sheet(title,`<form id="cx-f">${html}<small role="alert"></small><div class="cx-actions"><button type="submit" class="cx-btn gold">${action}</button><button type="button" class="cx-btn" data-action="close">رجوع</button></div></form>`);
   watch=observer;
@@ -207,18 +212,35 @@ const tnxCommerce=(()=>{
   return 'ما وصلنا تأكيد نهائي. راجع حالة العملية قبل إرسال طلب جديد.';
  }
  const receiptKey=()=> 'tnx6.receipt.'+session.account?.id;
- function storedTime(){try{return Number(localStorage.getItem('tnx6.market.read.'+session.account?.id))||0}catch{return 0}}
- function markRead(){
-  if(market&&identity)try{localStorage.setItem('tnx6.market.read.'+identity,String(market.now))}catch{}
+ const storedTime=()=>session.marketRead||0;
+ const recentLots=()=>market?.lots.filter(l=>l.mine&&!l.relisted&&['sold','expired'].includes(l.state)&&market.now-l.changed<604800000)
+   .sort((a,b)=>b.changed-a.changed)||[];
+ async function markRead(){
+  const top=recentLots()[0],who=identity;
+  if(!market||!who||who!==session.account?.id)return;
+  const latestKnown=session.notice?.latest||0;
+  session.notice={trade:trades.some(t=>direction(t)&&t.status==='pending'),bid:market.bids.some(turn),
+    latest:Math.max(latestKnown>market.now?latestKnown:0,top?.changed||0)};
   updateAccount();
+  if(!top||top.changed<=storedTime()||!network.requireOnline())return;
+  const box=$('#inbox-title');
+  try{
+   const data=await writeAccount('/api/site-hub/notices',{who,lot:top.id,changed:top.changed});
+   if(data.who===session.account?.id&&who===data.who)acceptMarketRead(data.through);
+  }catch{
+   if(box?.isConnected&&popup.open&&session.account?.id===who)
+    box.parentNode.insertAdjacentHTML('afterend','<button class="text-link" data-act="retry-bell">تعذّر حفظ القراءة · إعادة المحاولة</button>');
+  }
  }
  function pending(){
-  if(isMember&&session.notice)return !!(session.notice.trade||session.notice.bid||session.notice.latest>storedTime());
+  if(isMember&&session.notice)return pendingMarket();
   if(!isMember||identity!==session.account?.id)return false;
   const cutoff=storedTime();
   return !!(trades?.some(t=>direction(t)&&t.status==='pending')||market?.bids.some(turn)||
     market?.lots.some(l=>l.mine&&['expired','sold'].includes(l.state)&&!l.relisted&&l.changed>cutoff&&l.changed>market.now-7*86400000));
  }
+ // This tab keeps an in-flight ID until the server can see it. History and
+ // outcomes on every device come from the signed-in account.
  function remember(v){try{if(v)sessionStorage.setItem(receiptKey(),JSON.stringify(v));else sessionStorage.removeItem(receiptKey())}catch{}}
  function saved(){try{return JSON.parse(sessionStorage.getItem(receiptKey()))}catch{return null}}
  async function status(r){
@@ -229,6 +251,7 @@ const tnxCommerce=(()=>{
   for(let i=0;i<5&&(!result||['pending','not_found'].includes(result.status));i++){
    if(i){await new Promise(resolve=>setTimeout(resolve,1700))}
    if(token!==seq||!popup.open)return;
+   if(!navigator.onLine)break;
    result=await status(r).catch(()=>result);
   }
   if(token!==seq||!popup.open)return;
@@ -241,18 +264,19 @@ const tnxCommerce=(()=>{
   }
   remember(null);
   if(result.status==='failed')return note('ما اكتملت العملية',result.resultText||'راجع الكمية المتاحة في الحقيبة.');
+  if(result.status==='confirmed'&&result.job)return note('بدأ الكرافت','تقدر تتابع وقت التصنيع وتستلم الغرض من الكرافت.',link('crafting','متابعة الكرافت','gold'));
   const reward=result.reward;
   note(r.kind==='sale'?'تم البيع':r.kind==='start'?'تم الكرافت':'تم الاستخدام',result.resultText|| (r.kind==='sale'?'انضافت النقاط إلى رصيدك.':r.kind==='start'?'تحدّثت الحقيبة.':'تحدثت حالة الغرض.'),
     `<div class="cx-result">${r.kind==='sale'?money(result.sellTotal):reward?item(reward.itemKey||reward.name,reward.quantity):art(result.itemKey||r.itemKey)}</div>`);
   if(r.kind==='use'&&r.itemKey){
    const host=$('#detail .cx');
    const after=r.itemKey==='resource.reputation'?get('/me').then(x=>x.progression).catch(()=>null):Promise.resolve(null);
-   Promise.all([import('/tnx/item-visuals.js?v=5924d0e'),after]).then(([fx,progress])=>
+   Promise.all([import('/tnx/item-visuals.js'+assetVersion),after,loadSection('effects')]).then(([fx,progress])=>
      fx.showReceipt(host,r.itemKey,result,{before:{level:r.level},after:progress})).catch(()=>{});
   }
  }
  async function send(path,payload,done,after){
-  if(working||!isMember)return;
+  if(working||!isMember||!network.requireOnline())return;
   const kind=path.split('/').pop(),user=session.account.id;
   const tracked=['/inventory/sale','/inventory/use','/crafting/start'].includes(path);
   if(tracked&&saved())return checkReceipt();
@@ -393,7 +417,7 @@ const tnxCommerce=(()=>{
   if(!find(k)||trigger.disabled)return;
   trigger.disabled=true;
   try{
-   const fx=await import('/tnx/item-visuals.js?v=5924d0e');
+   const [fx]=await Promise.all([import('/tnx/item-visuals.js'+assetVersion),loadSection('effects')]);
    if(trigger.isConnected)fx.showExample(find(k),trigger);
   }catch{inform('تعذّر تحميل المعاينة، حاول مرة ثانية.')}
   finally{trigger.disabled=false}
@@ -436,7 +460,7 @@ const tnxCommerce=(()=>{
  function showSaved(){
   const target=$('[data-pack]')||$('#cx-panel');
   $('#cx-saved')?.remove();
-  if(target&&saved())target.insertAdjacentHTML('beforebegin',`<div id="cx-saved" class="cx">${btn('receipt','','متابعة آخر طلب','selected')}</div>`);
+  if(target&&saved())target.insertAdjacentHTML('beforebegin',`<div id="cx-saved"><button type="button" data-orders>${icon('clock')}متابعة آخر طلب${icon('chevron-left')}</button></div>`);
  }
  function apply(snapshot){
   if(!snapshot?.items)return;
@@ -458,7 +482,7 @@ const tnxCommerce=(()=>{
   if(changed&&section==='profile-v2'&&$('[data-pack]'))tnxInventory.update();
  }
  async function refresh(force=false,all=false,noticesOnly=false){
-  if(working||document.hidden&&!force||reading&&!force)return;
+  if(working||document.hidden&&!force||reading&&!force||navigator.onLine===false)return;
   const user=session.account?.id||'',now=++epoch;
   if(user!==identity){identity=user;market=trades=craft=null}
   reading=now;
@@ -482,7 +506,8 @@ const tnxCommerce=(()=>{
    const fail=section==='market'?m:section==='trades'?t:section==='crafting'?c:null;
    const el=$('#cx-panel');
    if(el&&fail?.status==='rejected'){
-    el.last=null;el.innerHTML=empty('تعذّر تحديث البيانات. '+btn('refresh','','إعادة المحاولة'));el.setAttribute('aria-busy','false');return;
+    if(el.last&&network.paused)return false;
+    el.last=null;el.innerHTML=empty('تعذّر تحديث البيانات. '+btn('refresh','','إعادة المحاولة'));el.setAttribute('aria-busy','false');return false;
    }
    paint();validate();
    if(force)showSaved();
@@ -491,6 +516,7 @@ const tnxCommerce=(()=>{
     if(section==='market')showLot(lot(d));
     if(section==='trades')showTrade(trade(d));
    }
+   return !wantBag||s.status==='fulfilled';
   }finally{if(reading===now)reading=0}
  }
  function notices(){
@@ -499,7 +525,12 @@ const tnxCommerce=(()=>{
   const entry=(to,s,t)=>`<a href="#${e(to)}">${icon(s)}${t}</a>`;
   return (incoming.length?entry(incoming.length===1?'trade-'+incoming[0].id:'trades','repeat','عروض مقايضة بانتظارك · '+incoming.length):'')+
    (bids.length?entry('market-bids','coins','تفاوض بانتظار ردك · '+bids.length):'')+
-   (market?.lots.filter(l=>l.mine&&!l.relisted&&['sold','expired'].includes(l.state)&&market.now-l.changed<7*86400000).slice(0,4).map(l=>entry('listing-'+l.id,'coins',l.state==='sold'?'اشترى '+e(l.buyer||'عضو')+' '+name(l.itemKey,l.qty):'انتهى عرض '+name(l.itemKey,l.qty)+' ورجعت الكمية')).join('')||'');
+   recentLots().slice(0,6).map(l=>{
+    const title=l.state==='sold'?'اشترى '+e(l.buyer||'عضو')+' '+name(l.itemKey,l.qty):'انتهى عرض '+name(l.itemKey,l.qty);
+    return `<a class="market-alert" href="#listing-${e(l.id)}" data-through="${l.changed}">${art(l.itemKey)}
+      <span><strong>${title}</strong><small>${date(l.changed)}</small></span>
+      <small class="read-indicator">${l.changed>storedTime()?'جديد':'مقروء'}</small>${icon('chevron-left')}</a>`;
+   }).join('');
  }
 
  function mount(page,hash){
@@ -520,7 +551,7 @@ const tnxCommerce=(()=>{
    marketDue=Math.min(marketDue,due);
  });
  setInterval(()=>{
-   if(!active()||document.hidden||siteBudget.level===3||working||reading)return;
+   if(!active()||document.hidden||siteBudget.level===3||working||reading||network.paused)return;
    const now=Date.now(),level=siteBudget.level;
    if(observed!==watch){
      observed=watch;interacted=now;
@@ -543,7 +574,7 @@ const tnxCommerce=(()=>{
    interacted=Date.now();nextRefresh=Math.min(nextRefresh,interacted+[3000,9000,30000][siteBudget.level]);
  }});
  document.addEventListener('visibilitychange',async()=>{
-  if(document.hidden||!active())return;
+  if(document.hidden||!active()||network.paused)return;
   const previous=session.account?.id;
   const current=await accountAPI('/api/me').catch(()=>null);
   if(current&&previous!==current.user?.twitchId)return location.reload();
@@ -560,7 +591,11 @@ const tnxCommerce=(()=>{
   if(!b||working)return;
   const {cx:a,ref:k}=b.dataset;
   if(a==='refresh')return refresh(true,true);
-  if(a==='member')return tnxCommunity.seller(k);
+  if(a==='member'){
+    try{await loadSection('community');if(b.isConnected)return await tnxCommunity.seller(k)}
+    catch{inform('تعذّر فتح بطاقة العضو. حاول مرة ثانية.')}
+    return;
+  }
   if(!isMember)return;
   if(a==='receipt')return checkReceipt();
   if(a==='preview')return preview(k,b);
@@ -592,5 +627,14 @@ const tnxCommerce=(()=>{
   if(a==='sell')return sell(k);
   if(a==='publish')return publish(k);
  });
- return {panel,marketView,controls,mount,get,notices,pending,markRead,loadNotices:()=>refresh(true,true,true)};
+ async function reconnect(){
+   if(working)return;
+   if(await refresh(true)===false)throw Error('account data unavailable');
+   if(tnxReceipts.opened())await tnxReceipts.reload();
+   else if(saved()&&popup.open&&$('[data-cx="receipt"]'))await checkReceipt();
+ }
+ function resolved(r){
+   if(saved()?.id===r.id&&saved()?.kind===r.kind){remember(null);showSaved()}
+ }
+ return {panel,marketView,controls,mount,get,notices,pending,markRead,reconnect,status,saved,resolved,loadNotices:()=>refresh(true,true,true)};
 })();

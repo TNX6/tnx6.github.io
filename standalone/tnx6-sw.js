@@ -1,4 +1,5 @@
 // No fetch handler: never cache private profiles, inventory, balances or OAuth responses.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('push',event=>{
   let message;
   try{message=event.data.json()}catch{return}
@@ -13,7 +14,17 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const tabs=await clients.matchAll({type:'window',includeUncontrolled:true});
-    const home=tabs.find(client=>new URL(client.url).pathname==='/');
-    return home?home.focus():clients.openWindow('/');
+    const app=tabs.filter(tab=>{
+      const url=new URL(tab.url);
+      return url.origin===self.location.origin&&url.pathname==='/'&&!url.search;
+    });
+    const home=app.find(tab=>['','#home'].includes(new URL(tab.url).hash))||app[0];
+    if(home){
+      try{
+        const page=await home.navigate('/#home');
+        if(page){page.postMessage({type:'tnx-live-home'});return await page.focus()}
+      }catch{}
+    }
+    return clients.openWindow('/#home');
   })());
 });

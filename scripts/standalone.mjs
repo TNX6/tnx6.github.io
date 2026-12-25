@@ -12,8 +12,18 @@ export function standalone(){
   const values=new Map(modules.map(file=>['tnx/'+file,text(file)]));
   for(const file of extras)values.set(file,text(file));
   const css=files.css.map(n=>text(n+'.css')).join('\n');
-  const scripts=[...files.js,'routes'].map(n=>text(n+'.js')).join('\n;\n')
+  const bundle=names=>names.map(n=>text(n+'.js')).join('\n;\n')
     .replace(/(?<![\w/-])assets\//g,'/tnx/assets/');
+  const plan={};
+  for(const [group,parts] of Object.entries(files.deferred)){
+    plan[group]=Object.keys(parts);
+    for(const [type,names] of Object.entries(parts)){
+      const data=type==='js'?bundle(names):names.map(n=>text(n+'.css')).join('\n');
+      if(type==='js')new Script(data);
+      values.set('tnx/section-'+group+'.'+type,data);
+    }
+  }
+  const scripts='const pageAssets='+JSON.stringify(plan)+';\n'+bundle([...files.js,'routes']);
   new Script(scripts);
   const id=createHash('sha256').update(scripts).update(css).update([...values.values()].join('\n')).digest('hex').slice(0,12);
   values.set('tnx/tnx.css',css);
@@ -26,17 +36,18 @@ export function standalone(){
 }
 
 // Only the standalone pages and their dedicated resources bypass Astro during development.
-const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json',png:'image/png',webp:'image/webp',ttf:'font/ttf'};
+const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json',png:'image/png',webp:'image/webp',ttf:'font/ttf',woff2:'font/woff2'};
 export function serveStandalone(req,res,next){
   if(!['GET','HEAD'].includes(req.method))return next();
-  const raw=req.url.split('?')[0].slice(1);
+  let raw;
+  try{raw=decodeURIComponent(req.url.split('?')[0].slice(1))}catch{return next()}
   if(raw==='assets/dungeon-overlay'||raw.startsWith('assets/dungeon-overlay/')){
     res.statusCode=404;
     return res.end();
   }
   const page=raw.replace(/(^|\/)index\.html$/,'').replace(/\/$/,'');
   const file=pages.includes(page)?(page?page+'/':'')+'index.html':raw;
-  const asset=/^tnx\/assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(png|webp|ttf)$/i.test(file);
+  const asset=/^tnx\/assets\/(?:[a-z0-9_-]+\/)*[\p{L}0-9_.-]+\.(png|webp|ttf|woff2)$/iu.test(file);
   if(!asset&&!file.endsWith('index.html')&&!file.startsWith('tnx/')&&!extras.includes(file))return next();
   const data=asset?(existsSync(source+file.slice(4))?read(source+file.slice(4)):null):standalone().values.get(file);
   if(!data)return next();

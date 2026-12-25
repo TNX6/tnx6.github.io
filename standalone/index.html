@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/tnx/assets/tnx6-180.png">
   <title>تنكس | TNX6</title>
   <link rel="icon" href="/tnx/assets/badges/3.png">
-  <link rel="preload" href="/tnx/assets/Rubik.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/tnx/assets/Rubik-560.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/tnx/tnx.css">
   <script defer src="/tnx/tnx.js"></script>
@@ -40,7 +40,7 @@
         </div>
       </nav>
       <div class="member-side">
-        <button type="button" class="icon-button inbox-link" id="notification-bell" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifications" data-icon="bell"></button>
+        <button type="button" class="icon-button inbox-link" id="notification-bell" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="popup" data-icon="bell"></button>
         <a class="account" href="#profile-v2" id="account"></a>
       </div>
     </div>
@@ -52,7 +52,7 @@
       <span class="copy" dir="ltr">© TNX6 2026</span>
     </div>
   </footer>
-  <dialog id="notifications" aria-labelledby="notice-title"></dialog>
+  <aside id="connection" role="status" aria-live="polite" hidden></aside>
   <dialog id="popup" aria-labelledby="dialog-title">
     <div class="dialog-body">
       <button data-action="close" class="icon-button close" aria-label="إغلاق" data-icon="x"></button>
@@ -95,6 +95,6 @@
     </div>
     <nav id="art-strip" aria-label="مصغرات الرسمات"></nav>
   </dialog>
-  <div id="toast" role="status" hidden></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

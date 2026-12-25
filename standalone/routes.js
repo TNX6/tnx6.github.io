@@ -50,6 +50,13 @@ async function navigate(){
  if(popup.open)popup.close(); if(artDialog.open)artDialog.close();
  closeMenus();filter='الكل';visibleHero=false;observer.disconnect();stopRoom();showcase.unmount();
  const accountPage=memberPages.includes(requested)||requested==='manage-events';
+ const wait=setTimeout(()=>{if(turn===revision)content.innerHTML=loadingCard().replace('حسابك','الصفحة')},190);
+ try{await loadPageResources(requested)}
+ catch{
+   if(turn===revision)content.innerHTML='<div class="wrap page" id="retry-section">'+emptyPanel('تعذّر تحميل الصفحة. تحقّق من الاتصال.',true)+'</div>';
+   return;
+ }finally{clearTimeout(wait)}
+ if(turn!==revision)return;
  if(requested==='market'){await firstIdentity;if(turn!==revision)return}
  if(accountPage){
    if(sessionPending||!session.ready)content.innerHTML=loadingCard();
@@ -65,9 +72,9 @@ async function navigate(){
  const views={
    home:homeView, schedule:tnxEvents.scheduleView,profile:()=>sessionError?emptyPanel('تعذّر التحقق من الجلسة. حاول مرة ثانية.',true):guestView(),
    'manage-events':()=>'<div class="wrap page event-management" id="event-manager" aria-busy="true">نتحقق من الحساب…</div>',
-   gallery:galleryView,items:itemView,ranking:tnxCommunity.view,badges:tnxCommunity.view,winners:tnxCommunity.view,
+   gallery:galleryView,items:itemView,ranking:()=>tnxCommunity.view(),badges:()=>tnxCommunity.view(),winners:()=>tnxCommunity.view(),
    links:linksView,challenges:()=>`<div class="wrap page">${pageHeading(headings.challenges)}<div id="community-challenges">نحمّل التحديات…</div></div>`,
-   market:tnxCommerce.marketView,
+   market:()=>tnxCommerce.marketView(),
    more:tnxApp.more,alerts:()=>'<div class="wrap page app-alerts"><h1>التنبيهات</h1><button class="btn primary" data-act="push">تنبيهات البث</button></div>'
  };
  const member=memberPages.includes(requested);
@@ -101,7 +108,7 @@ async function navigate(){
   }}catch{}
  }
  window.scrollTo(0,0);
- if(requested!=='achievements'||session.hasStats)tnxCommunity.mount(requested,memberLink,false,badgeSlug);
+ if(typeof tnxCommunity!=='undefined'&&(requested!=='achievements'||session.hasStats))tnxCommunity.mount(requested,memberLink,false,badgeSlug);
  if(requested!=='ranking'){
    if(['home','schedule'].includes(requested))rankStream.start(null,null,'agenda');
    else if(requested==='market')rankStream.start(null,null,'listings');
@@ -114,7 +121,7 @@ async function navigate(){
    if(shortcut==='settings')settings();
    if(shortcut==='capacity')capacityDialog();
  }
- tnxCommerce.mount(requested,shortcut);
+ if(typeof tnxCommerce!=='undefined')tnxCommerce.mount(requested,shortcut);
  const target=$('#cx-panel')||$('[data-pack]');
  if(target){
    const bar=document.createElement('div');
@@ -135,6 +142,7 @@ function settings(){
  modal(`<h2 id="dialog-title">إعدادات الحساب</h2>
  <div class="action-list">
   <button data-act="push">${icon('bell')}تنبيهات البث</button>
+  <button data-orders>${icon('list-details')}طلباتي</button>
   <button data-act="capacity">${icon('mail')}سعة البريد</button>
   <button data-act="banner">${icon('photo')}تغيير البنر</button>
   <button class="sign-out" data-act="logout">${icon('logout')}تسجيل الخروج</button>
@@ -168,6 +176,8 @@ async function notifications(){
  const user=session.account.id,button=$('#notification-bell'),turn=revision;
  notificationLoading=true;button.setAttribute('aria-busy','true');
  try{
+   await loadSection('account');
+   if(user!==session.account?.id||turn!==revision)return;
    const [mail,activity]=await Promise.allSettled([accountAPI('/api/me/mailbox'),tnxCommerce.loadNotices()]);
    if(user!==session.account?.id||turn!==revision)return;
    const ok=mail.status==='fulfilled'&&Array.isArray(mail.value?.messages);
@@ -176,20 +186,23 @@ async function notifications(){
      session.unread=session.mail.filter(m=>!m.read).length;
    }
    const complete=ok&&activity.status==='fulfilled'&&activity.value===true;
-   if(complete){session.notice=null;tnxCommerce.markRead()}
    updateAccount();
    const items=ok?session.mail.filter(m=>!m.read||giftPending(m)).slice(0,8):[];
    const links=tnxCommerce.notices()+items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('');
-   modal(`<h2 id="dialog-title">الإشعارات</h2><div class="action-list">${links||(!complete?'':'<p>ما عندك إشعارات جديدة.</p>')}
+   modal(`<h2 id="dialog-title"><span id="inbox-title">${icon('bell')} الإشعارات</span></h2><div class="action-list inbox-list">${links||(!complete?'':'<p>ما عندك إشعارات جديدة.</p>')}
    ${complete?'':'<button data-act="retry-bell">تعذّر تحديث بعض الإشعارات · إعادة المحاولة</button>'}
-   <a href="#mail">${icon('mail')}البريد</a><button data-act="push">تنبيهات البث</button></div>`,'account-settings');
- }finally{notificationLoading=false;button.removeAttribute('aria-busy')}
+   </div><div class="inbox-foot"><a href="#mail">${icon('mail')}البريد</a><button data-act="push">${icon('broadcast')}تنبيهات البث</button></div>`,'account-settings inbox-dialog');
+   button.setAttribute('aria-expanded','true');
+   if(complete&&!document.hidden)tnxCommerce.markRead();
+ }catch{inform('تعذّر فتح الإشعارات. حاول مرة ثانية.')}
+ finally{notificationLoading=false;button.removeAttribute('aria-busy')}
 }
+popup.addEventListener('close',()=>$('#notification-bell').setAttribute('aria-expanded','false'));
 let notificationLoading=false;
 async function openBell(){
  if(popup.open)popup.close();
  try{
-  const {setupBell}=await import('/tnx/notify.js');
+  const {setupBell}=await import('/tnx/notify.js'+assetVersion);
   if(document.querySelector('dialog.tnx-push[open]'))return;
   const button=document.createElement('button');
   const destroy=setupBell(button);
@@ -203,7 +216,7 @@ function install(){
    <button class="btn primary full" data-action="close">تم</button>`,'center')
 }
 async function transaction(button,path,body,success){
- if(changing||!isMember)return;
+ if(changing||!isMember||!network.requireOnline())return;
  changing=button.disabled=true;
  let note='';
  try{
@@ -269,7 +282,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='app-install'){e.preventDefault();return install()}
  const a=b.dataset.act;
  if(a==='push')return openBell();
- if(a==='reload')return location.reload();
+ if(a==='reload'){if(!network.requireOnline())return;if($('#retry-section'))return navigate();return location.reload()}
  if(a==='manual-refresh'){
    b.disabled=true;
    try{session.loaded=0;await navigate()}finally{b.disabled=false}
@@ -281,7 +294,7 @@ document.addEventListener('click',async e=>{
  if(a==='gift')composeOperation(b.dataset.key,true);
  if(a==='gift-action')confirmGift(b.dataset.mode);
  if(a==='banner')bannerForm();
- if(a==='logout'){
+ if(a==='logout'&&network.requireOnline()){
   b.disabled=true;try{
     const r=await fetch(endpoint+'/auth/logout',{method:'POST',credentials:'include',redirect:'manual'});
     if(r.ok||r.type==='opaqueredirect')location.replace('/');else throw Error();
@@ -289,6 +302,12 @@ document.addEventListener('click',async e=>{
  }
 });
 window.addEventListener('hashchange',navigate);
+document.addEventListener('click',event=>{
+ const link=event.target.closest('#popup a[href^="#"]');
+ if(link&&link.hash===location.hash){
+   event.preventDefault();popup.close();navigate();
+ }
+});
 window.addEventListener('pageshow',e=>{if(e.persisted){if(memberPages.includes(activePage)||activePage==='manage-events')location.reload();else identify().then(updateAccount)}});
 document.addEventListener('visibilitychange',()=>{syncPlayer();if(!document.hidden&&['home','schedule','manage-events'].includes(activePage))refreshCalendar()});
 setInterval(()=>{if(['home','schedule','manage-events'].includes(activePage)&&Date.now()-refreshTime>1800000)refreshCalendar()},60000);

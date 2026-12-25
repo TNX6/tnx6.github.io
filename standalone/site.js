@@ -34,18 +34,23 @@ const nav = $('#navigation');
 const dropdown = $('#links');
 const community = $('#community');
 
-function inform(text) {
+function inform(text,tone) {
   const toast = $('#toast');
   clearTimeout(notifyTimer);
-  toast.textContent = text;
+  toast.dataset.tone=tone||(/(?:تعذّر|ما يكفي|خطأ|غير متاحة|فشل)/.test(text)?'error':/تأكيد|انتظر|راجع/.test(text)?'info':'success');
+  toast.innerHTML=icon(({error:'info-circle',info:'clock',success:'circle-check'})[toast.dataset.tone])+'<span>'+escapeText(text)+'</span>';
+  (document.querySelector('dialog[open]')||document.body).appendChild(toast);
   toast.hidden = false;
-  notifyTimer = setTimeout(() => { toast.hidden = true; }, 2500);
+  notifyTimer = setTimeout(() => { toast.hidden = true;document.body.appendChild(toast) }, toast.dataset.tone==='error'?5200:3200);
 }
 
 function modal(html, kind = '') {
   $('#detail').innerHTML = html;
   popup.className = kind;
   if (!popup.open) popup.showModal();
+  popup.scrollTop=0;
+  const title=$('#dialog-title');
+  if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
 }
 
 function closeMenus() {
@@ -62,7 +67,7 @@ function updateAccount(){
   link.innerHTML=(isMember?avatarHTML('member-avatar'):icon('user-circle'))+'بروفايلي';
   const unread=session.unread||0;
   const bell=$('#notification-bell');
-  const activity=tnxCommerce.pending();
+  const activity=typeof tnxCommerce==='undefined'?pendingMarket():tnxCommerce.pending();
   bell.classList.toggle('pending',!!unread||activity);
   bell.setAttribute('aria-label',unread?'الإشعارات، '+unread+' رسائل غير مقروءة':'الإشعارات');
   if(activity&&!unread)bell.setAttribute('aria-label','الإشعارات، تحديثات السوق والمقايضات');
@@ -184,7 +189,7 @@ function gallery(media){
  showcase.unmount();media.innerHTML=showcase.markup(icon);
  showcase.mount(media.querySelector('.showcase'),viewer);
 }
-const canWatch=()=>siteBudget.level<3&&activePage==='home'&&visibleHero&&stream?.live&&!stream.stale&&!document.hidden;
+const canWatch=()=>navigator.onLine!==false&&siteBudget.level<3&&activePage==='home'&&visibleHero&&stream?.live&&!stream.stale&&!document.hidden;
 document.addEventListener('tnx-budget',()=>syncPlayer());
 function stopRoom(){
  const old=tnxRealtime;tnxRealtime=null;

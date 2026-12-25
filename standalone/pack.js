@@ -90,7 +90,7 @@ const tnxInventory=(()=>{
         <div class="pack-groups" role="group" aria-label="فئة الأغراض">
           ${groups.map((name,n)=>`<button type="button" data-pack-group="${name}">${n===0?'الكل <span class="pack-count"></span>':name}</button>`).join('')}
         </div>
-        <button type="button" data-last-opening hidden></button>
+        <button type="button" class="order-link" data-orders>${icon('list-details')}<span>طلباتي</span></button>
         <div class="pack-find">
           <button class="pack-lens" type="button" aria-label="فتح البحث" data-pack-find><span class="open-find">${icon('search')}</span><span class="return-find">${icon('chevron-right')}</span></button>
           <input type="search" aria-label="ابحث في حقيبتي" placeholder="ابحث في حقيبتي" autocomplete="off" value="${escapeText(state.query)}">

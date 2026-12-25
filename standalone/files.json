@@ -8,20 +8,10 @@
     "app",
     "live-player",
     "redesign",
-    "community-pages",
-    "badges",
-    "scorecard",
-    "winners",
     "notifications",
-    "mailbox",
-    "trades",
-    "inventory",
-    "streak-page",
     "notify",
     "session",
-    "item-visuals",
-    "commerce",
-    "workbench"
+    "ui"
   ],
   "js": [
     "assets/icons",
@@ -35,13 +25,19 @@
     "events",
     "app",
     "directory",
-    "scorecard",
-    "winners",
     "ranking-live",
-    "community-pages",
-    "pack",
     "session",
     "site",
-    "commerce"
-  ]
+    "navigation"
+  ],
+  "deferred": {
+    "community": {"js":["scorecard","winners","community-pages"],"css":["community-pages","badges","scorecard","winners"]},
+    "account": {"js":["pack","commerce","receipts"],"css":["commerce","receipts"]},
+    "inventory": {"css":["inventory"]},
+    "workbench": {"css":["workbench"]},
+    "trades": {"css":["trades"]},
+    "mail": {"css":["mailbox"]},
+    "streak": {"css":["streak-page"]},
+    "effects": {"css":["item-visuals"]}
+  }
 }
