@@ -71,6 +71,7 @@ function updateAccount(){
   bell.classList.toggle('pending',!!unread||activity);
   bell.setAttribute('aria-label',unread?'الإشعارات، '+unread+' رسائل غير مقروءة':'الإشعارات');
   if(activity&&!unread)bell.setAttribute('aria-label','الإشعارات، تحديثات السوق والمقايضات');
+  liveBell.header();
   if(appView)tnxApp.account(isMember,unread||Number(activity));
 }
 function socialLinks() {

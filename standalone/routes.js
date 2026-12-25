@@ -75,7 +75,7 @@ async function navigate(){
    gallery:galleryView,items:itemView,ranking:()=>tnxCommunity.view(),badges:()=>tnxCommunity.view(),winners:()=>tnxCommunity.view(),
    links:linksView,challenges:()=>`<div class="wrap page">${pageHeading(headings.challenges)}<div id="community-challenges">نحمّل التحديات…</div></div>`,
    market:()=>tnxCommerce.marketView(),
-   more:tnxApp.more,alerts:()=>'<div class="wrap page app-alerts"><h1>التنبيهات</h1><button class="btn primary" data-act="push">تنبيهات البث</button></div>'
+   more:tnxApp.more,alerts:()=>`<div class="wrap page app-alerts"><h1>التنبيهات</h1>${liveBell.button('settings','btn primary')}</div>`
  };
  const member=memberPages.includes(requested);
  document.title=headings[requested]+' | TNX6';
@@ -141,7 +141,7 @@ document.addEventListener('tnx-budget',showBudgetRefresh);
 function settings(){
  modal(`<h2 id="dialog-title">إعدادات الحساب</h2>
  <div class="action-list">
-  <button data-act="push">${icon('bell')}تنبيهات البث</button>
+  ${liveBell.button('settings')}
   <button data-orders>${icon('list-details')}طلباتي</button>
   <button data-act="capacity">${icon('mail')}سعة البريد</button>
   <button data-act="banner">${icon('photo')}تغيير البنر</button>
@@ -171,7 +171,7 @@ async function capacityDialog(){
 }
 async function notifications(){
  await firstIdentity;
- if(!isMember)return openBell();
+ if(!isMember)return openBell($('#notification-bell'));
  if(notificationLoading)return;
  const user=session.account.id,button=$('#notification-bell'),turn=revision;
  notificationLoading=true;button.setAttribute('aria-busy','true');
@@ -191,7 +191,7 @@ async function notifications(){
    const links=tnxCommerce.notices()+items.map(m=>`<a href="${messageLink(m)}">${icon(giftPending(m)?'gift':'mail')}${mailTitle(m)} · ${escapeText(m.itemName||String(m.message||'رسالة').slice(0,35))}</a>`).join('');
    modal(`<h2 id="dialog-title"><span id="inbox-title">${icon('bell')} الإشعارات</span></h2><div class="action-list inbox-list">${links||(!complete?'':'<p>ما عندك إشعارات جديدة.</p>')}
    ${complete?'':'<button data-act="retry-bell">تعذّر تحديث بعض الإشعارات · إعادة المحاولة</button>'}
-   </div><div class="inbox-foot"><a href="#mail">${icon('mail')}البريد</a><button data-act="push">${icon('broadcast')}تنبيهات البث</button></div>`,'account-settings inbox-dialog');
+   </div><div class="inbox-foot"><a href="#mail">${icon('mail')}البريد</a>${liveBell.button('settings')}</div>`,'account-settings inbox-dialog');
    button.setAttribute('aria-expanded','true');
    if(complete&&!document.hidden)tnxCommerce.markRead();
  }catch{inform('تعذّر فتح الإشعارات. حاول مرة ثانية.')}
@@ -199,15 +199,11 @@ async function notifications(){
 }
 popup.addEventListener('close',()=>$('#notification-bell').setAttribute('aria-expanded','false'));
 let notificationLoading=false;
-async function openBell(){
+async function openBell(button){
  if(popup.open)popup.close();
  try{
-  const {setupBell}=await import('/tnx/notify.js'+assetVersion);
-  if(document.querySelector('dialog.tnx-push[open]'))return;
-  const button=document.createElement('button');
-  const destroy=setupBell(button);
-  document.querySelector('dialog.tnx-push').addEventListener('close',destroy,{once:true});
-  button.click();
+  const {showBell}=await import('/tnx/notify.js'+assetVersion);
+  if(button.isConnected)showBell(button,liveBell.changed);
  }catch{inform('تعذّر فتح تنبيهات البث.')}
 }
 function install(){
@@ -281,7 +277,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='notification-bell'||b.dataset.act==='retry-bell')return notifications();
  if(b.id==='app-install'){e.preventDefault();return install()}
  const a=b.dataset.act;
- if(a==='push')return openBell();
+ if(a==='push')return openBell(b);
  if(a==='reload'){if(!network.requireOnline())return;if($('#retry-section'))return navigate();return location.reload()}
  if(a==='manual-refresh'){
    b.disabled=true;

@@ -128,6 +128,55 @@ const network=(()=>{
  return {waiting,requireOnline,get paused(){return state!==''&&state!=='restored'}};
 })();
 
+// One push subscription per device. Calendar rows are entry points to the same setting.
+const liveBell=(()=>{
+ let enabled=false;
+ const title=()=>enabled?'تنبيهات البث مفعّلة على هذا الجهاز':'تنبيهات البث على تويتش';
+ const captions={home:['نبّهني','الجرس مفعّل'],cover:['تنبيهات البث','التنبيهات مفعّلة'],settings:['تنبيهات البث','تنبيهات البث مفعّلة']};
+ const caption=place=>captions[place]?.[Number(enabled)]||'';
+ const label=(place,target)=> (place==='home'?caption(place)+' · ': '')+title()+(target?' · '+target:'');
+ const content=place=>icon(enabled?'bell-ringing':'bell')+caption(place);
+ function button(place,style='',target='',date='',key=''){
+  const attrs=place==='settings'?'data-act="push"':
+    `data-agenda="remind" data-date="${escapeText(date)}" data-key="${escapeText(key)}" data-appointment="${escapeText(target)}"`;
+  return `<button type="button" class="${style}${enabled?' bell-on':''}" data-live-bell="${place}" ${attrs}
+    title="${title()}" aria-label="${escapeText(label(place,target))}" aria-haspopup="dialog">${content(place)}</button>`;
+ }
+ function header(){
+  const bell=$('#notification-bell');
+  // For members this is the inbox. Its unread count is independent of push.
+  const lit=!isMember&&enabled;
+  const symbol=lit?'bell-ringing':'bell';
+  bell.classList.toggle('has-reminders',lit);
+  if(bell.dataset.icon!==symbol){
+    bell.dataset.icon=symbol;
+    bell.innerHTML=icon(symbol);
+  }
+  if(!isMember)bell.setAttribute('aria-label',title());
+ }
+ function changed(next){
+  if(next===enabled)return;
+  enabled=next;
+  header();
+  for(const el of $$('[data-live-bell]')){
+    el.classList.toggle('bell-on',enabled);
+    el.title=title();
+    el.setAttribute('aria-label',label(el.dataset.liveBell,el.dataset.appointment));
+    el.innerHTML=content(el.dataset.liveBell);
+  }
+ }
+ function restore(){
+  if(document.hidden)return;
+  if(window.Notification?.permission!=='granted'&&!enabled&&!$('dialog.tnx-push[open]'))return;
+  import('/tnx/notify.js'+assetVersion).then(m=>m.refreshBell(changed)).catch(()=>{});
+ }
+ document.addEventListener('visibilitychange',restore);
+ window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
+ window.addEventListener('focus',restore);
+ restore();
+ return {button,header,changed};
+})();
+
 // Upgrade only an already subscribed TNX6 worker. Never prompt on page load.
 if(navigator.serviceWorker&&window.Notification?.permission==='granted'){
  navigator.serviceWorker.getRegistration('/').then(reg=>{

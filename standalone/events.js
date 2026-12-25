@@ -1,5 +1,4 @@
 const tnxEvents = (() => {
-  let bellDialog = null;
   const origin = 'https://api.tnx6.xyz';
   const api = '/api/site-events';
   const ownerApi = '/api/me/site-events';
@@ -138,12 +137,9 @@ const tnxEvents = (() => {
 
   const appointmentKey = row => row.time || row.entries[0].id;
   function saveButton(row, placement='list') {
-    const target = `${escapeText(row.title)} يوم ${prettyDate(row.date)}${row.time ? ' '+hourLabel(row) : ''}`;
+    const target = `${row.title} يوم ${prettyDate(row.date)}${row.time ? ' '+hourLabel(row) : ''}`;
     const style = placement==='cover' ? 'btn primary cover-save' : placement==='home' ? 'btn primary' : 'icon-button program-save';
-    const caption=placement==='home'?'نبّهني':'تنبيهات البث';
-    return `<button type="button" class="${style}" data-agenda="remind" data-date="${row.date}"
-      data-key="${escapeText(appointmentKey(row))}" aria-label="${caption} على تويتش · ${target}" title="${caption}" aria-haspopup="dialog">
-      ${icon('bell')}${placement==='list'?'':caption}</button>`;
+    return liveBell.button(placement,style,target,row.date,appointmentKey(row));
   }
 
   function rowDetails(row) {
@@ -301,23 +297,6 @@ const tnxEvents = (() => {
       </section>
       ${finished && duringLive ? finishedBroadcast(finished) : ''}`;
     agenda.setAttribute('aria-busy','false');
-  }
-
-  async function openBroadcastAlert(button) {
-    if(bellDialog?.open)return;
-    try {
-      const {setupBell}=await import('/tnx/notify.js'+assetVersion);
-      if(!button.isConnected||bellDialog?.open)return;
-      const trigger=document.createElement('button');
-      const dispose=setupBell(trigger);
-      bellDialog=document.querySelector('dialog.tnx-push');
-      bellDialog.querySelector('p').textContent='هذا التنبيه لكل بث يبدأ فعليًا على تويتش. ما يوصلك تنبيه لمجرد حلول موعد في الجدول.';
-      bellDialog.addEventListener('close',()=>{
-        dispose();bellDialog=null;
-        if(button.isConnected)button.focus({preventScroll:true});
-      },{once:true});
-      trigger.click();
-    }catch{inform('تعذّر فتح التنبيهات. جرّب الجرس من الرئيسية.')}
   }
 
   function acceptShared(data){
@@ -521,7 +500,7 @@ const tnxEvents = (() => {
       if (item) editor(item);
       return;
     }
-    if(action==='remind')return openBroadcastAlert(button);
+    if(action==='remind')return openBell(button);
     if (action==='name-stream' && role) {
       const row = findRow(button.dataset.date,button.dataset.index);
       if (row?.stream) editor(null,row);
