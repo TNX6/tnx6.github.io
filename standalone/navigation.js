@@ -132,8 +132,8 @@ const network=(()=>{
 if(navigator.serviceWorker&&window.Notification?.permission==='granted'){
  navigator.serviceWorker.getRegistration('/').then(reg=>{
   const active=reg?.active?.scriptURL;
-  if(active&&new URL(active).pathname==='/tnx6-sw.js'&&new URL(active).search!=='?v=1225c')
-    return navigator.serviceWorker.register('/tnx6-sw.js?v=1225c',{scope:'/',updateViaCache:'none'});
+  if(active&&new URL(active).pathname==='/tnx6-sw.js'&&new URL(active).search!=='?v=1225d')
+    return navigator.serviceWorker.register('/tnx6-sw.js?v=1225d',{scope:'/',updateViaCache:'none'});
  }).catch(()=>{});
 }
 

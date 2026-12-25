@@ -1,5 +1,8 @@
 // No fetch handler: never cache private profiles, inventory, balances or OAuth responses.
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+// The tab where the member first enabled push is otherwise uncontrolled
+// until reload, so WindowClient.navigate() would reject that very first click.
+self.addEventListener('activate',event=>event.waitUntil(clients.claim()));
 self.addEventListener('push',event=>{
   let message;
   try{message=event.data.json()}catch{return}
